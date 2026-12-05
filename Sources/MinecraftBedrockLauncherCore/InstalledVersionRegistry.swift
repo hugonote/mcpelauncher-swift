@@ -33,8 +33,18 @@ public final class InstalledVersionRegistry: @unchecked Sendable {
             at: registryURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        let data = try encoder.encode(versions.sorted { $0.installedAt > $1.installedAt })
-        try data.write(to: registryURL, options: [.atomic])
+        try versions.sorted { $0.installedAt > $1.installedAt }.writeJSON(to: registryURL)
+    }
+
+    public func add(_ version: InstalledVersion) throws {
+        var versions = try load().filter { $0.versionCode != version.versionCode }
+        versions.append(version)
+        try save(versions)
+    }
+
+    public func remove(_ version: InstalledVersion) throws {
+        try save(try load().filter { $0.versionCode != version.versionCode })
+        try fileManager.removeItemIfPresent(at: version.installPath)
     }
 
     public func isInstalled(_ version: InstalledVersion) -> Bool {

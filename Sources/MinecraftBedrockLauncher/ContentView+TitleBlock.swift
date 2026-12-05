@@ -187,6 +187,10 @@ extension ContentView {
         .font(.caption)
     }
 
+    private static let bedrockIcon = Bundle.launcherResources?.image(
+        forResource: "cut-bedrock-launcher-icon-foreground-transparent"
+    )
+
     private var titleIcon: some View {
         ZStack(alignment: .bottomTrailing) {
             if shouldUseBedrockIcon {

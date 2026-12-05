@@ -19,7 +19,6 @@ struct LauncherTouchBarState {
     var isPrimaryDisabled: Bool
     var isSignInVisible: Bool
     var progress: Double?
-    var progressText: String?
     var progressPercentText: String?
     var progressDetailText: String?
     var isProgressVisible: Bool
@@ -44,7 +43,6 @@ struct LauncherTouchBarState {
         isSignInVisible = credentialAccessDenied ? false : Self.isSignInVisible(model, isProgressVisible: progressVisible)
         let progressInfo = Self.progressInfo(model)
         progress = Self.progress(model)
-        progressText = progressInfo.accessibilityText
         progressPercentText = progressInfo.percentText
         progressDetailText = progressInfo.detailText
         isProgressVisible = progressVisible
@@ -52,7 +50,7 @@ struct LauncherTouchBarState {
         isSkipVisible = model.canSkipRuntimeUpdateCheck
         isPrimaryVisible = !progressVisible
         isTrailingActionsVisible = Self.areTrailingActionsVisible(model, isProgressVisible: progressVisible)
-        isPlaySideVisible = credentialAccessDenied ? false : Self.isPlaySideVisible(model, isProgressVisible: progressVisible)
+        isPlaySideVisible = !credentialAccessDenied && !progressVisible && model.shouldShowPlaySideButton
         isHidden = model.activeIssue == .bundledHelperMissing
     }
 
@@ -62,18 +60,6 @@ struct LauncherTouchBarState {
             && model.canUseSelectedVersion
             && model.isRuntimeReady
             && !isProgressVisible
-    }
-
-    @MainActor
-    private static func isPlaySideVisible(_ model: LauncherViewModel, isProgressVisible: Bool) -> Bool {
-        guard !isProgressVisible,
-              model.canUseSelectedVersion,
-              model.isRuntimeReady,
-              !LauncherTouchBarRules.needsCredentialRefresh(model),
-              !LauncherTouchBarRules.isPurchaseRequired(model) else {
-            return false
-        }
-        return LauncherTouchBarRules.isMinecraftUpdateAvailable(model) || model.downloadState.phase == .failed
     }
 
     @MainActor
@@ -134,23 +120,6 @@ struct LauncherTouchBarState {
             return ProgressInfo(detailText: "Waiting for connection")
         }
 
-        if model.downloadState.phase == .downloading {
-            return compactProgressText(
-                progress: model.downloadState.progress,
-                eta: model.downloadState.etaSeconds,
-                fallback: downloadBusyText(model)
-            )
-        }
-        if model.downloadState.phase == .extracting {
-            return ProgressInfo(detailText: downloadBusyText(model))
-        }
-        if model.runtimeState.phase == .downloading {
-            return compactProgressText(
-                progress: model.runtimeState.progress,
-                eta: model.runtimeState.etaSeconds,
-                fallback: "Downloading"
-            )
-        }
         if model.isImportingContent {
             if let contentImportProgress = model.contentImportProgress {
                 return ProgressInfo(
@@ -159,6 +128,23 @@ struct LauncherTouchBarState {
                 )
             }
             return ProgressInfo()
+        }
+        if model.downloadState.phase == .downloading {
+            return compactProgressText(
+                progress: model.downloadState.progress,
+                eta: model.downloadState.etaSeconds,
+                fallback: downloadBusyText(model)
+            )
+        }
+        if model.downloadState.phase == .extracting {
+            return ProgressInfo(detailText: "Extracting")
+        }
+        if model.runtimeState.phase == .downloading {
+            return compactProgressText(
+                progress: model.runtimeState.progress,
+                eta: model.runtimeState.etaSeconds,
+                fallback: "Downloading"
+            )
         }
         if model.isCheckingLauncherUpdates {
             return ProgressInfo(detailText: "Checking")
@@ -178,7 +164,7 @@ struct LauncherTouchBarState {
             percentText = nil
         }
         if let eta, eta.isFinite, eta > 0 {
-            detailText = "\(formatETA(eta)) left"
+            detailText = "\(ContentView.formatETA(eta)) left"
         } else {
             detailText = nil
         }
@@ -213,35 +199,6 @@ struct LauncherTouchBarState {
         case .missing, .ready, .failed:
             return "Working"
         }
-    }
-
-    @MainActor
-    private static func downloadBusyText(_ model: LauncherViewModel) -> String {
-        switch model.downloadState.phase {
-        case .downloading:
-            return "Downloading"
-        case .extracting:
-            return "Extracting"
-        case .preparingFirstLaunch:
-            return "Preparing"
-        case .authenticating:
-            return "Signing in"
-        case .fetchingLatest:
-            return "Checking"
-        case .idle, .installed, .failed:
-            return "Working"
-        }
-    }
-
-    private static func formatETA(_ seconds: Double) -> String {
-        let value = max(Int(seconds.rounded()), 0)
-        if value >= 3600 {
-            return "\(value / 3600)h \((value % 3600) / 60)m"
-        }
-        if value >= 60 {
-            return "\(value / 60)m \(value % 60)s"
-        }
-        return "\(value)s"
     }
 }
 

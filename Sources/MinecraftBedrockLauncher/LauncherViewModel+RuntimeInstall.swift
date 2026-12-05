@@ -82,18 +82,8 @@ extension LauncherViewModel {
         canSkipRuntimeUpdateCheck = false
         lastRuntimeProgressUpdate = nil
 
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
-        let coordinator = RuntimeInstallCoordinator(manager: manager)
-        if let state = coordinator.installedState(
-            requiredVersion: LauncherPreferences.runtimeVersion,
-            fallbackDetail: "Using installed runtime; runtime download canceled."
-        ) {
-            runtimeState = state
-        } else {
-            runtimeState = RuntimeState(phase: .missing, detail: "Runtime is not installed.")
-        }
-        errorText = nil
-        updateWarningText = nil
+        runtimeState = installedRuntimeState(detail: "Using installed runtime; runtime download canceled.")
+        clearMessages()
     }
 
     func skipRuntimeUpdateCheck() {
@@ -111,30 +101,11 @@ extension LauncherViewModel {
         }
         skipActiveGameUpdateCheckForRuntimeSkip()
 
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
-        let coordinator = RuntimeInstallCoordinator(manager: manager)
-        if let state = coordinator.installedState(
-            requiredVersion: LauncherPreferences.runtimeVersion,
-            fallbackDetail: "Using installed runtime; update skipped."
-        ) {
-            errorText = nil
-            runtimeState = state
-            return
-        }
-        runtimeState = RuntimeState(phase: .missing, detail: "Runtime is not installed.")
+        useInstalledRuntimeAfterSkippedUpdate()
     }
 
     func refreshInstalledRuntimeState() {
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
-        let coordinator = RuntimeInstallCoordinator(manager: manager)
-        if let state = coordinator.installedState(
-            requiredVersion: LauncherPreferences.runtimeVersion,
-            fallbackDetail: "Using installed runtime."
-        ) {
-            runtimeState = state
-        } else {
-            runtimeState = RuntimeState(phase: .missing, detail: "Runtime is not installed.")
-        }
+        runtimeState = installedRuntimeState(detail: "Using installed runtime.")
     }
 
     private func updateRuntimeIfNeeded() async {
@@ -143,18 +114,20 @@ extension LauncherViewModel {
             runtimeState = RuntimeState(phase: .ready, version: "override", detail: override.path)
             return
         }
+        return RuntimeState(phase: .ready, version: manager.installedMetadata()?.version ?? "Installed", detail: detail)
+    }
 
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
-        let hasRuntime = manager.hasInstalledRuntime(version: LauncherPreferences.runtimeVersion)
-        let coordinator = RuntimeInstallCoordinator(manager: manager)
-        if let state = coordinator.installedState(
-            requiredVersion: LauncherPreferences.runtimeVersion,
-            fallbackDetail: "Using installed runtime."
-        ) {
-            runtimeState = state
-        } else {
-            runtimeState = RuntimeState(phase: .missing, detail: "Runtime is not installed.")
+    private func useInstalledRuntimeAfterSkippedUpdate() {
+        let state = installedRuntimeState(detail: "Using installed runtime; update skipped.")
+        if state.phase == .ready {
+            errorText = nil
         }
+        runtimeState = state
+    }
+
+    private func updateRuntimeIfNeeded() async {
+        refreshInstalledRuntimeState()
+        let hasRuntime = runtimeState.phase == .ready
 
         await installRuntime(
             forceStatus: hasRuntime ? "Checking for updates" : "Downloading runtime",
@@ -204,7 +177,11 @@ extension LauncherViewModel {
             }
         }
         do {
-            let release = try await coordinator.resolveRelease(version: LauncherPreferences.runtimeVersion)
+            let release = if let version = LauncherPreferences.runtimeVersion {
+                try await manager.resolveRelease(version: version)
+            } else {
+                try await manager.resolveLatestRelease()
+            }
             try Task.checkCancellation()
             if allowsSkip {
                 canSkipRuntimeUpdateCheck = false
@@ -228,15 +205,7 @@ extension LauncherViewModel {
             runtimeSkipDelayTask?.cancel()
             runtimeSkipDelayTask = nil
             activeRuntimeUpdateID = nil
-            if let state = coordinator.installedState(
-                requiredVersion: LauncherPreferences.runtimeVersion,
-                fallbackDetail: "Using installed runtime; update skipped."
-            ) {
-                errorText = nil
-                runtimeState = state
-            } else {
-                runtimeState = RuntimeState(phase: .missing, detail: "Runtime is not installed.")
-            }
+            useInstalledRuntimeAfterSkippedUpdate()
         } catch {
             guard activeRuntimeUpdateID == updateID else {
                 return
@@ -245,10 +214,10 @@ extension LauncherViewModel {
             runtimeSkipDelayTask?.cancel()
             runtimeSkipDelayTask = nil
             activeRuntimeUpdateID = nil
-            if let state = coordinator.installedState(
-                requiredVersion: LauncherPreferences.runtimeVersion,
-                fallbackDetail: "Using installed runtime; update check failed: \(error.localizedDescription)"
-            ) {
+            let state = installedRuntimeState(
+                detail: "Using installed runtime; update check failed: \(error.localizedDescription)"
+            )
+            if state.phase == .ready {
                 refreshSelectedVersionCompatibility()
                 errorText = nil
                 updateWarningText = "Runtime update check failed"

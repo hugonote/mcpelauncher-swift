@@ -66,10 +66,11 @@ public struct GameInstaller: @unchecked Sendable {
             throw LauncherError.noCompatibleMinecraftLibrary(extractURL)
         }
 
-        let targetURL = versionsDirectory.appendingPathComponent(latestVersion.versionName, isDirectory: true)
-        if fileManager.fileExists(atPath: targetURL.path) {
-            try fileManager.removeItem(at: targetURL)
-        }
+        let targetURL = versionsDirectory.appendingPathComponent(
+            ContentPackImporter.sanitizedFolderName(latestVersion.versionName),
+            isDirectory: true
+        )
+        try fileManager.removeItemIfPresent(at: targetURL)
         try fileManager.moveItem(at: extractURL, to: targetURL)
         progress(1)
 

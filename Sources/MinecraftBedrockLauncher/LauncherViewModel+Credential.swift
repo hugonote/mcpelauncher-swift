@@ -77,16 +77,9 @@ extension LauncherViewModel {
             errorText = nil
             updateWarningText = nil
             downloadState = DownloadState(phase: .authenticating)
-            let coordinator = LoginCoordinator(
-                googlePlay: makeGooglePlayClient(),
-                credentialStore: credentialStore
-            )
-            let savedCredential = try await coordinator.completeLogin(
-                email: email,
-                userID: userID,
-                oauthToken: oauthToken
-            )
+            let savedCredential = try await googlePlayClient.auth(email: email, oauthToken: oauthToken)
             try Task.checkCancellation()
+            try credentialStore.saveCredential(savedCredential)
             credential = savedCredential
             credentialAccessDenied = false
             didTryLoadingStoredCredential = true
@@ -100,7 +93,7 @@ extension LauncherViewModel {
                 startAutomaticRuntimeUpdate()
             }
             return true
-        } catch is CancellationError {
+        } catch let error where error is CancellationError || Task.isCancelled {
             if downloadState.phase == .authenticating {
                 downloadState = DownloadState()
             }

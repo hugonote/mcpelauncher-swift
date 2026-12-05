@@ -54,6 +54,19 @@ final class GameInstallerTests: XCTestCase {
         }
     }
 
+    func testInstallKeepsDotDotVersionNameInsideVersionsDirectory() throws {
+        let temp = try TemporaryDirectory()
+        let apkURL = try makeAPK(in: temp.url, name: "game.apk", includeMinecraftLibrary: true)
+        let versionsURL = temp.url.appendingPathComponent("data/versions", isDirectory: true)
+        let latest = SupportedMinecraftVersion(versionName: "..", versionCode: 1)
+
+        let installed = try GameInstaller().install(apkFiles: [apkURL], latestVersion: latest, versionsDirectory: versionsURL)
+
+        XCTAssertEqual(installed.installPath.deletingLastPathComponent().standardizedFileURL, versionsURL.standardizedFileURL)
+        XCTAssertNotEqual(installed.installPath.lastPathComponent, "..")
+        XCTAssertEqual(ContentPackImporter.sanitizedFolderName("."), "Imported Content")
+    }
+
     private func makeAPK(
         in rootURL: URL,
         name: String,

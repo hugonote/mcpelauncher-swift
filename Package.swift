@@ -60,6 +60,17 @@ let package = Package(
             name: "MinecraftBedrockClientWrapperSupport"
         ),
         .testTarget(
+            name: "GooglePlayAPITests",
+            dependencies: ["GooglePlayAPI"]
+        ),
+        .testTarget(
+            name: "MinecraftBedrockLauncherTests",
+            dependencies: [
+                "MinecraftBedrockLauncher",
+                "MinecraftBedrockLauncherCore"
+            ]
+        ),
+        .testTarget(
             name: "MinecraftBedrockLauncherCoreTests",
             dependencies: [
                 "MinecraftBedrockLauncherCore",

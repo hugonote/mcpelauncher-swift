@@ -27,12 +27,6 @@ do {
         }
         emitCredential(credential)
     }
-    if let email = environment["MCPELAUNCHER_GOOGLE_EMAIL"],
-       let token = environment["MCPELAUNCHER_GOOGLE_TOKEN"],
-       !email.isEmpty,
-       !token.isEmpty {
-        emitCredential(Credential(email: email, masterToken: token))
-    }
     FileHandle.standardError.write(Data("No Google Play credential was provided by the launcher.\n".utf8))
     exit(1)
 } catch {

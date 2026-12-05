@@ -26,6 +26,15 @@ extension LauncherViewModel {
         await continueStartupAfterInitialLoad(installsAutomaticGameUpdates: true)
     }
 
+    func startQuickLaunchOrContinueStartup(isOptionPressed: Bool) async {
+        if isQuickLaunchActive, !isOptionPressed {
+            startQuickLaunchSession()
+        } else {
+            cancelQuickLaunch()
+            await continueStartupAfterWindowReveal()
+        }
+    }
+
     func continueStartupForQuickLaunch() async {
         await continueStartupAfterInitialLoad(installsAutomaticGameUpdates: false)
     }

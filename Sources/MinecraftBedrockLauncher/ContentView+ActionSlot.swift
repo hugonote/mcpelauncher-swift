@@ -35,7 +35,7 @@ extension ContentView {
             .keyboardShortcut(.defaultAction)
             .disabled(model.isGameLaunchBlocked)
 
-            if shouldShowPlaySideButton {
+            if model.shouldShowPlaySideButton {
                 playSideButton
             }
         }

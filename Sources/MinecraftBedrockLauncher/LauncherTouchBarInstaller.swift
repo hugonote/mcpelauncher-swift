@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 struct LauncherTouchBarInstaller: View {
     @ObservedObject var model: LauncherViewModel
+    var onRetryCredentialAccess: @MainActor () -> Void
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -24,9 +25,7 @@ struct LauncherTouchBarInstaller: View {
 
     private func performPrimaryAction() {
         if model.credentialAccessDenied {
-            Task {
-                await model.retryStoredCredentialAccess()
-            }
+            onRetryCredentialAccess()
             return
         }
 
@@ -42,12 +41,12 @@ struct LauncherTouchBarInstaller: View {
     }
 
     private func cancelActiveWork() {
-        if model.runtimeState.phase == .downloading {
-            model.cancelRuntimeDownload()
-            return
-        }
         if model.downloadState.phase == .downloading {
             model.cancelDownload()
+            return
+        }
+        if model.runtimeState.phase == .downloading {
+            model.cancelRuntimeDownload()
         }
     }
 

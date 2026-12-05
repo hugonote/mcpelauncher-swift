@@ -235,7 +235,7 @@ extension ContentView {
         return formatter
     }()
 
-    private static func formatETA(_ seconds: Double) -> String {
+    nonisolated static func formatETA(_ seconds: Double) -> String {
         let value = max(Int(seconds.rounded()), 0)
         if value >= 3600 {
             return "\(value / 3600)h \((value % 3600) / 60)m"

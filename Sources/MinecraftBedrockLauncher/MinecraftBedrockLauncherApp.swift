@@ -300,15 +300,6 @@ final class LauncherUpdateCheckGate: NSObject, SPUUpdaterDelegate {
         finishQuickLaunchCheck(allowsQuickLaunch: false)
     }
 
-    @objc(updaterDidNotFindUpdate:)
-    func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
-        guard updater === quickLaunchUpdater,
-              case .checking = quickLaunchCheckState else {
-            return
-        }
-        finishQuickLaunchCheck(allowsQuickLaunch: true)
-    }
-
     @objc(updaterDidNotFindUpdate:error:)
     func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) {
         guard updater === quickLaunchUpdater,

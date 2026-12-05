@@ -110,7 +110,7 @@ struct ContentView: View {
                 model.cancelQuickLaunch()
             }
         )
-        .background(touchBarConfigurator)
+        .background(LauncherTouchBarInstaller(model: model, onRetryCredentialAccess: retryCredentialAccess))
         .onChange(of: model.downloadState) { _, _ in
             updateDockProgress()
         }
@@ -153,15 +153,7 @@ struct ContentView: View {
             }
             importQueuedContentFiles()
             await Task.yield()
-            if model.isQuickLaunchActive {
-                guard !StartupLaunchModifiers.isOptionPressed else {
-                    model.cancelQuickLaunch()
-                    return
-                }
-                model.startQuickLaunchSession()
-            } else {
-                await model.continueStartupAfterWindowReveal()
-            }
+            await model.startQuickLaunchOrContinueStartup(isOptionPressed: StartupLaunchModifiers.isOptionPressed)
         }
     }
 

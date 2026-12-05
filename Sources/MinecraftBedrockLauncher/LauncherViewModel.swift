@@ -182,18 +182,7 @@ final class LauncherViewModel: ObservableObject {
         credentialStore: CredentialStore = KeychainCredentialStore(),
         processRunner: ProcessRunning = FoundationProcessRunner()
     ) {
-        let resolvedPaths: AppPaths
-        if let paths {
-            resolvedPaths = paths
-        } else if let defaultPaths = try? AppPaths.default() {
-            resolvedPaths = defaultPaths
-        } else {
-            resolvedPaths = AppPaths(
-                baseURL: URL(fileURLWithPath: NSTemporaryDirectory())
-                    .appendingPathComponent("Minecraft Bedrock Launcher", isDirectory: true)
-            )
-        }
-        self.paths = resolvedPaths
+        self.paths = paths
         self.credentialStore = credentialStore
         self.registry = InstalledVersionRegistry(paths: resolvedPaths)
         self.processRunner = processRunner

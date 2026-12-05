@@ -117,10 +117,7 @@ struct SettingsView: View {
         }
         .confirmationDialog(
             pendingDeleteAction?.confirmationTitle ?? "",
-            isPresented: Binding(
-                get: { pendingDeleteAction != nil },
-                set: { if !$0 { pendingDeleteAction = nil } }
-            )
+            isPresented: isPresenting($pendingDeleteAction)
         ) {
             if let pendingDeleteAction {
                 Button(pendingDeleteAction.buttonTitle, role: .destructive) {

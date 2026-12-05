@@ -83,11 +83,12 @@ extension LauncherViewModel {
             return true
         }
 
-        let downloadID = UUID()
-        activeDownloadID = downloadID
-        activeDownloadTask?.cancel()
-        activeDownloadTask = nil
-        return await downloadAndInstallLatest(downloadID: downloadID)
+        let downloadTask = startDownloadAndInstallLatest()
+        return await withTaskCancellationHandler {
+            await downloadTask.value
+        } onCancel: {
+            downloadTask.cancel()
+        }
     }
 
     func cancelDownload() {
@@ -267,7 +268,6 @@ extension LauncherViewModel {
                 cachePath: cachePath,
                 credentialsHelperDirectory: credentialsHelperDirectory,
                 googleCredential: credential,
-                detail: "Preparing first launch",
                 captureLog: false
             )
             try registry.add(installed)

@@ -32,7 +32,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        LauncherPreferences.registerDefaults()
         didFinishLaunching = true
 
         if ContentImportOpenFileQueue.shared.hasPendingURLs {
@@ -74,11 +73,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         StartupWindowVisibility.shared.shouldTerminateAfterLastWindowClosed
-    }
-
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        ChildProcessRegistry.shared.terminateAll()
-        return .terminateNow
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -178,7 +172,7 @@ final class StartupWindowVisibility {
            let window = NSApp.windows.first(where: isLauncherWindow) {
             attachLauncherWindow(window)
         } else if let launcherWindow {
-            hide(launcherWindow)
+            launcherWindow.orderOut(nil)
         }
     }
 
@@ -188,9 +182,7 @@ final class StartupWindowVisibility {
         }
 
         if shouldHideMainWindow && !startupHasCompleted {
-            hide(window)
-        } else {
-            restoreVisibility(of: window)
+            window.orderOut(nil)
         }
     }
 
@@ -220,18 +212,7 @@ final class StartupWindowVisibility {
         show(window)
     }
 
-    private func hide(_ window: NSWindow) {
-        restoreVisibility(of: window)
-        window.orderOut(nil)
-    }
-
-    private func restoreVisibility(of window: NSWindow) {
-        window.ignoresMouseEvents = false
-        window.alphaValue = 1
-    }
-
     private func show(_ window: NSWindow) {
-        restoreVisibility(of: window)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.makeMain()

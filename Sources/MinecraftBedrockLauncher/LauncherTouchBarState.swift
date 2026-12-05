@@ -16,6 +16,7 @@ struct LauncherTouchBarConfiguration {
 struct LauncherTouchBarState {
     var primaryTitle: String
     var primarySystemImage: String
+    var isPrimaryWide: Bool
     var isPrimaryDisabled: Bool
     var isSignInVisible: Bool
     var progress: Double?

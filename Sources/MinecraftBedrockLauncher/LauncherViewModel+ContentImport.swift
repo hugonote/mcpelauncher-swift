@@ -234,7 +234,7 @@ extension LauncherViewModel {
             .joined(separator: "\n")
     }
 
-    private static func compatibilityWarningLines(
+    static func compatibilityWarningLines(
         _ warnings: [ContentPackCompatibilityWarning],
         remainingText: String
     ) -> [String] {
@@ -248,7 +248,7 @@ extension LauncherViewModel {
         return warningLines + remainingLine
     }
 
-    private static func compatibilityWarningSentence(for warning: ContentPackCompatibilityWarning) -> String {
+    static func compatibilityWarningSentence(for warning: ContentPackCompatibilityWarning) -> String {
         [
             "\(cleanMinecraftFormattingCodes(warning.contentName)) requires Minecraft \(warning.requiredVersion) or newer.",
             "Installed: \(warning.installedVersion)."

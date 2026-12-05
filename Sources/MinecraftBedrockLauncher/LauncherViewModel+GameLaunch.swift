@@ -70,7 +70,6 @@ extension LauncherViewModel {
                     cachePath: cachePath,
                     credentialsHelperDirectory: credentialsHelperDirectory,
                     googleCredential: googleCredential,
-                    detail: "Preparing first launch",
                     captureLog: captureLog
                 )
             }
@@ -127,17 +126,15 @@ extension LauncherViewModel {
         cachePath: URL,
         credentialsHelperDirectory: URL,
         googleCredential: GoogleCredential?,
-        detail: String,
-        captureLog: Bool,
-        maxAttempts: Int = 3
+        captureLog: Bool
     ) async throws {
         var lastWarmUpLogURL: URL?
-        for attempt in 1...maxAttempts {
+        for attempt in 1...3 {
             downloadState = DownloadState(
                 versionName: version.versionName,
                 progress: 0.98,
                 phase: .preparingFirstLaunch,
-                detail: detail
+                detail: "Preparing first launch"
             )
 
             let warmUpLogURL = captureLog ? firstLaunchWarmUpLogURL(for: version, attempt: attempt) : nil

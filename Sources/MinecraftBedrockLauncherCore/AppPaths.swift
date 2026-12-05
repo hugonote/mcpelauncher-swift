@@ -7,15 +7,9 @@ public struct AppPaths: Equatable, Sendable {
         self.baseURL = baseURL
     }
 
-    public static func `default`(
-        fileManager: FileManager = .default,
-        applicationName: String = "Minecraft Bedrock Launcher"
-    ) throws -> AppPaths {
-        guard let supportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            throw LauncherError.missingApplicationSupportDirectory
-        }
-        return AppPaths(baseURL: supportURL.appendingPathComponent(applicationName, isDirectory: true))
-    }
+    public static let `default` = AppPaths(
+        baseURL: URL.applicationSupportDirectory.appendingPathComponent("Minecraft Bedrock Launcher", isDirectory: true)
+    )
 
     public var downloadsURL: URL {
         baseURL.appendingPathComponent("Downloads", isDirectory: true)
@@ -123,7 +117,6 @@ public struct AppPaths: Equatable, Sendable {
 }
 
 public enum LauncherError: Error, LocalizedError, Equatable {
-    case missingApplicationSupportDirectory
     case googlePlayFailed(String)
     case googlePlayCredentialRequiresSignIn
     case minecraftNotOwned(account: String?)
@@ -131,7 +124,6 @@ public enum LauncherError: Error, LocalizedError, Equatable {
     case invalidAPK(URL, reason: String)
     case noCompatibleMinecraftLibrary(URL)
     case missingRuntimeExecutable(URL)
-    case unsupportedArchiveTool(URL)
     case runtimeReleaseNotFound(String)
     case runtimeInstallFailed(String)
     case runtimeChecksumMismatch(expected: String, actual: String)
@@ -145,9 +137,7 @@ public enum LauncherError: Error, LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .missingApplicationSupportDirectory:
-            return "Could not locate the user Application Support directory."
-        case .googlePlayFailed(let message):
+        case .googlePlayFailed(let message), .googlePlayRetrievalFailed(let message):
             return "Google Play request failed: \(message)"
         case .googlePlayCredentialRequiresSignIn:
             return "Google Play credentials need to be refreshed. Sign in again."
@@ -161,8 +151,6 @@ public enum LauncherError: Error, LocalizedError, Equatable {
             return "No arm64-v8a libminecraftpe.so was extracted into \(url.path)."
         case .missingRuntimeExecutable(let url):
             return "Could not find mcpelauncher-client in runtime path \(url.path)."
-        case .unsupportedArchiveTool(let url):
-            return "The archive tool is not available or not executable: \(url.path)."
         case .runtimeReleaseNotFound(let source):
             return "Could not find a compatible runtime release at \(source)."
         case .runtimeInstallFailed(let message):

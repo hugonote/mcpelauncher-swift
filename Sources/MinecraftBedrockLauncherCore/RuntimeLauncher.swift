@@ -52,8 +52,6 @@ public struct RuntimeLauncher: @unchecked Sendable {
             googleCredential: googleCredential
         )
 
-        let capturesProcessOutput = logURL != nil
-
         if let clientWrapperExecutableURL,
            fileManager.isExecutableFile(atPath: clientWrapperExecutableURL.path) {
             let clientAppBundle = try prepareClientAppBundle(
@@ -64,7 +62,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
             var environment = command.environment
             environment[RuntimeClientWrapperEnvironment.executableKey] = command.executableURL.path
             environment[RuntimeClientWrapperEnvironment.workingDirectoryKey] = command.currentDirectoryURL.path
-            if capturesProcessOutput, let logURL {
+            if let logURL {
                 environment[RuntimeClientWrapperEnvironment.outputLogKey] = logURL.path
             }
 
@@ -88,11 +86,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
             return
         }
 
-        let outputHandle = try writeDetachedLaunchLog(
-            command,
-            logURL: logURL,
-            capturesProcessOutput: capturesProcessOutput
-        )
+        let outputHandle = try writeDetachedLaunchLog(command, logURL: logURL)
 
         let process = Process()
         process.executableURL = command.executableURL
@@ -171,7 +165,6 @@ public struct RuntimeLauncher: @unchecked Sendable {
         ChildProcessRegistry.shared.register(process)
         defer {
             if process.isRunning {
-                process.terminate()
                 kill(process.processIdentifier, SIGKILL)
             }
             ChildProcessRegistry.shared.unregister(process)
@@ -221,7 +214,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         throw LauncherError.gameLaunchFailed(
             status: status,
             logURL: logURL,
-            outputTail: Self.outputTail(stdout: text, stderr: "")
+            outputTail: Self.outputTail(text)
         )
     }
 
@@ -419,7 +412,6 @@ public struct RuntimeLauncher: @unchecked Sendable {
     private func writeDetachedLaunchLog(
         _ command: LaunchCommand,
         logURL: URL?,
-        capturesProcessOutput: Bool,
         appBundleURL: URL? = nil
     ) throws -> FileHandle? {
         guard let logURL else {
@@ -491,8 +483,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         )
     }
 
-    private static func outputTail(stdout: String, stderr: String) -> String {
-        let output = [stdout, stderr].filter { !$0.isEmpty }.joined(separator: "\n")
+    private static func outputTail(_ output: String) -> String {
         let redacted = redactedText(output)
         guard redacted.count > 4_000 else {
             return redacted
@@ -553,6 +544,6 @@ private final class RuntimeWarmUpOutputTail: @unchecked Sendable {
         lock.lock()
         let snapshot = data
         lock.unlock()
-        return String(data: snapshot, encoding: .utf8) ?? ""
+        return String(decoding: snapshot, as: UTF8.self)
     }
 }

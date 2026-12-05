@@ -27,7 +27,6 @@ public final class ChildProcessRegistry: @unchecked Sendable {
         lock.unlock()
 
         for process in running where process.isRunning {
-            process.terminate()
             kill(process.processIdentifier, SIGKILL)
         }
     }

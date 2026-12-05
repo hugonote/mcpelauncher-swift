@@ -48,13 +48,10 @@ public struct ContentPackImporter: @unchecked Sendable {
     private static let usableUnzipStatuses: Set<Int32> = [0, 1, 11]
 
     public init(
-        fileManager: FileManager = .default,
-        processRunner: ProcessRunning = FoundationProcessRunner(),
-        dittoURL: URL = URL(fileURLWithPath: "/usr/bin/ditto")
+        processRunner: ProcessRunning = FoundationProcessRunner()
     ) {
         self.fileManager = fileManager
         self.processRunner = processRunner
-        self.dittoURL = dittoURL
     }
 
     public static func isSupportedContentURL(_ url: URL) -> Bool {
@@ -66,12 +63,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         paths: AppPaths,
         installedVersion: InstalledVersion? = nil
     ) throws -> [ContentPackImportResult] {
-        guard fileManager.isExecutableFile(atPath: dittoURL.path) else {
-            throw LauncherError.unsupportedArchiveTool(dittoURL)
-        }
-
-        let fileType = ContentFileType(fileURL: fileURL)
-        guard let fileType else {
+        guard let fileType = ContentFileType(fileURL: fileURL) else {
             throw LauncherError.unsupportedContentPack(fileURL)
         }
 
@@ -82,15 +74,8 @@ public struct ContentPackImporter: @unchecked Sendable {
         defer { try? fileManager.removeItem(at: workURL) }
 
         try fileManager.createDirectory(at: extractURL, withIntermediateDirectories: true)
-        let result = try processRunner.run(
-            executableURL: dittoURL,
-            arguments: ["-x", "-k", fileURL.path, extractURL.path],
-            input: nil,
-            currentDirectoryURL: nil,
-            environment: [:]
-        )
-        guard result.status == 0 else {
-            throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)
+        if let failure = try processRunner.runDitto(["-x", "-k", fileURL.path, extractURL.path]) {
+            throw LauncherError.contentPackImportFailed(fileURL, reason: Self.unpackFailureReason, toolOutput: failure)
         }
 
         switch fileType {
@@ -137,12 +122,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         guard installedVersion != nil else {
             return []
         }
-        guard fileManager.isExecutableFile(atPath: dittoURL.path) else {
-            throw LauncherError.unsupportedArchiveTool(dittoURL)
-        }
-
-        let fileType = ContentFileType(fileURL: fileURL)
-        guard let fileType else {
+        guard let fileType = ContentFileType(fileURL: fileURL) else {
             throw LauncherError.unsupportedContentPack(fileURL)
         }
         let workURL = paths.contentImportsURL
@@ -254,12 +234,8 @@ public struct ContentPackImporter: @unchecked Sendable {
         }
 
         var roots: [URL] = []
-        for case let url as URL in enumerator {
-            guard url.lastPathComponent == "manifest.json" else {
-                continue
-            }
-            let parent = url.deletingLastPathComponent()
-            roots.append(parent)
+        for case let url as URL in enumerator where hasManifest(url) {
+            roots.append(url)
             enumerator.skipDescendants()
         }
         return roots.sorted { $0.path < $1.path }

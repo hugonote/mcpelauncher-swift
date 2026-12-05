@@ -1,13 +1,8 @@
 import CryptoKit
 import Foundation
 
-public struct RuntimeManager: @unchecked Sendable {
-    public static let defaultRuntimeManifestURL = URL(
-        string: "https://github.com/hugonote/mcpelauncher-swift/releases/latest/download/runtime-manifest.json"
-    )!
-    public static let defaultReleaseAPIURL = URL(string: "https://api.github.com/repos/minecraft-linux/mcpelauncher-manifest/releases/tags/nightly")!
+public struct RuntimeManager: Sendable {
     public static let stableReleaseAPIURL = URL(string: "https://api.github.com/repos/minecraft-linux/macos-builder/releases/latest")!
-    // ponytail: one GitHub page covers the current history; paginate after 100 usable releases.
     public static let stableReleasesAPIURL = URL(string: "https://api.github.com/repos/minecraft-linux/macos-builder/releases?per_page=100")!
 
     private let paths: AppPaths
@@ -509,9 +504,8 @@ public struct RuntimeManager: @unchecked Sendable {
               let url = URL(string: asset.browserDownloadURL) else {
             return nil
         }
-        let build = runtimeBuildNumber(from: asset.name)
         return RuntimeRelease(
-            version: release.tagName == "nightly" ? "nightly-\(build)" : release.tagName,
+            version: release.tagName,
             assetName: asset.name,
             downloadURL: url,
             sha256: asset.sha256Digest,

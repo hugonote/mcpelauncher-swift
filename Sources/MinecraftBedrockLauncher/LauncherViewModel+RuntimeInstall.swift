@@ -373,8 +373,4 @@ extension LauncherViewModel {
         lastRuntimeProgressUpdate = nil
         refreshInstalledRuntimeState()
     }
-
-    private func runtimeURL() -> URL {
-        runtimeOverrideURL() ?? paths.runtimeURL
-    }
 }

@@ -73,33 +73,6 @@ enum LauncherIssue: Equatable {
         }
     }
 
-    var shortText: String? {
-        switch self {
-        case .networkUnavailable:
-            return "Offline"
-        case .googlePlayCredentialRequiresSignIn:
-            return "Sign in required"
-        case .connectionInterrupted:
-            return "Connection interrupted"
-        case .minecraftNotOwned:
-            return "Purchase required"
-        case .downloadStalled, .downloadDidNotStart:
-            return "Download failed"
-        case .bundledHelperMissing:
-            return "Application corrupted"
-        case .runtimeChecksumMismatch:
-            return "Checksum mismatch"
-        case .runtimeFailed:
-            return "Runtime failed"
-        case .gameLaunchFailed:
-            return "Could not start Minecraft"
-        case .insufficientDiskSpace:
-            return "Not enough disk space"
-        case .generic:
-            return nil
-        }
-    }
-
     private static func issue(for error: URLError) -> LauncherIssue {
         issue(forURLErrorCode: error.code) ?? .generic
     }

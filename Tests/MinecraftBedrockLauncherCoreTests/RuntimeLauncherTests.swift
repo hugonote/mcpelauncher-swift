@@ -9,11 +9,14 @@ final class RuntimeLauncherTests: XCTestCase {
         let runtimeBinURL = runtimeURL.appendingPathComponent("MacOS", isDirectory: true)
         let executableURL = runtimeBinURL.appendingPathComponent("mcpelauncher-client")
         let helpersURL = temp.url.appendingPathComponent("Helpers", isDirectory: true)
+        let wrapperURL = helpersURL.appendingPathComponent("mcpelauncher-client-wrapper")
 
         try FileManager.default.createDirectory(at: runtimeBinURL, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: helpersURL, withIntermediateDirectories: true)
-        XCTAssertTrue(FileManager.default.createFile(atPath: executableURL.path, contents: Data()))
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executableURL.path)
+        for url in [executableURL, wrapperURL] {
+            XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: Data()))
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        }
         for name in ["mcpelauncher-ui-qt", "mcpelauncher-webview"] {
             let bundledHelperURL = helpersURL.appendingPathComponent(name)
             let runtimeHelperURL = runtimeBinURL.appendingPathComponent(name)
@@ -23,31 +26,26 @@ final class RuntimeLauncherTests: XCTestCase {
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: runtimeHelperURL.path)
         }
 
-        let runner = RecordingProcessRunner()
-        try RuntimeLauncher(processRunner: runner).launch(
+        let applicationLauncher = RecordingApplicationLauncher()
+        try RuntimeLauncher(applicationLauncher: applicationLauncher).launchDetached(
             runtimePath: runtimeURL,
             version: InstalledVersion(versionName: "test", versionCode: 1, installPath: temp.url),
-            credentialsHelperDirectory: helpersURL
+            credentialsHelperDirectory: helpersURL,
+            clientWrapperExecutableURL: wrapperURL
         )
 
-        XCTAssertEqual(runner.environment?["PATH"]?.split(separator: ":").first, Substring(helpersURL.path))
+        XCTAssertEqual(applicationLauncher.environment?["PATH"]?.split(separator: ":").first, Substring(helpersURL.path))
+        XCTAssertEqual(applicationLauncher.environment?["MCPELAUNCHER_CLIENT_EXECUTABLE"], executableURL.path)
         for name in ["mcpelauncher-ui-qt", "mcpelauncher-webview"] {
             XCTAssertFalse(FileManager.default.fileExists(atPath: runtimeBinURL.appendingPathComponent(name).path))
         }
     }
 }
 
-private final class RecordingProcessRunner: ProcessRunning, @unchecked Sendable {
+private final class RecordingApplicationLauncher: RuntimeApplicationLaunching, @unchecked Sendable {
     var environment: [String: String]?
 
-    func run(
-        executableURL: URL,
-        arguments: [String],
-        input: Data?,
-        currentDirectoryURL: URL?,
-        environment: [String: String]
-    ) throws -> ProcessResult {
+    func launchApplication(at appURL: URL, arguments: [String], environment: [String: String]) throws {
         self.environment = environment
-        return ProcessResult(status: 0, stdout: Data(), stderr: Data())
     }
 }

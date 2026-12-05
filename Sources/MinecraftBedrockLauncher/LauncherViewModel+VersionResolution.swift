@@ -209,15 +209,6 @@ extension LauncherViewModel {
         )
     }
 
-    func checkDownloadAccess(for version: LatestVersion, credential: GoogleCredential) async throws {
-        let probeURL = paths.downloadsURL.appendingPathComponent("AccessProbe-\(UUID().uuidString)", isDirectory: true)
-        try await makeMinecraftDownloadCoordinator().checkDownloadAccess(
-            for: version,
-            credential: credential,
-            outputDirectory: probeURL
-        )
-    }
-
     func refreshSelectedVersionCompatibility() {
         let manager = compatibilityPatchManager
         let metadata = manager.installedMetadata()
@@ -246,14 +237,9 @@ extension LauncherViewModel {
         selectedVersionWarning = nil
     }
 
-    func refreshCompatibilityMetadata() async {
-        do {
-            let metadata = try await ensureCompatibilityPatch()
-            newestSupportedVersion = metadata.newestSupportedVersion
-        } catch {
-            if CompatibilityPatchManager(paths: paths, processRunner: processRunner).installedMetadata() == nil {
-                selectedVersionWarning = nil
-            }
+    func updateSupportedMinecraftVersions(from metadata: CompatibilityPatchMetadata) {
+        if supportedMinecraftVersions != metadata.supportedVersions {
+            supportedMinecraftVersions = metadata.supportedVersions
         }
     }
 

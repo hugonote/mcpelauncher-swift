@@ -12,23 +12,10 @@ private struct SignOutLegacyGooglePlayStateCleanupError: LocalizedError {
 }
 
 extension LauncherViewModel {
-    func loadStoredCredentialAndFetchLatest() async {
-        await loadStoredCredential(fetchLatestAfterLoad: true)
-    }
-
-    func loadStoredCredential() async {
-        await loadStoredCredential(fetchLatestAfterLoad: false)
-    }
-
-    private func loadStoredCredential(fetchLatestAfterLoad: Bool) async {
+    func loadStoredCredential() {
         do {
             credentialAccessDenied = false
-            guard try loadStoredCredentialIfNeeded() != nil else {
-                return
-            }
-            if fetchLatestAfterLoad && LauncherPreferences.canAutomaticallyCheckGameUpdates {
-                await fetchLatest()
-            }
+            _ = try loadStoredCredentialIfNeeded()
         } catch KeychainError.accessDenied {
             credentialAccessDenied = true
             errorText = "Keychain access was denied."

@@ -41,11 +41,10 @@ public struct GameInstaller: @unchecked Sendable {
             let partURL = stagingURL.appendingPathComponent("apk-\(index)", isDirectory: true)
             try fileManager.createDirectory(at: partURL, withIntermediateDirectories: true)
             let result = try processRunner.run(
-                executableURL: unzipURL,
-                arguments: ["-qq", "-o", apkURL.path, "-d", partURL.path],
-                input: nil,
-                currentDirectoryURL: nil,
-                environment: [:]
+                executableURL: URL(fileURLWithPath: "/usr/bin/unzip"),
+                arguments: ["-qq", "-o", apkURL.path, "assets/*", "lib/*", "res/raw/*", "res/drawable-xxxhdpi-v4/icon.png"]
+                    + (index == 0 ? ["AndroidManifest.xml"] : [])
+                    + ["-d", extractURL.path]
             )
             guard result.status == 0 else {
                 throw LauncherError.invalidAPK(apkURL, reason: result.stderrString)

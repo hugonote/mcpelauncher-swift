@@ -2,7 +2,6 @@ import AppKit
 
 enum TouchBarMetrics {
     static let height: CGFloat = 30
-    static let spacing: CGFloat = 6
     static let textColor = NSColor.white.withAlphaComponent(0.86)
     static let primaryWidthConstraintID = "launcher.primary.width"
     static let signInWidthConstraintID = "launcher.signIn.width"

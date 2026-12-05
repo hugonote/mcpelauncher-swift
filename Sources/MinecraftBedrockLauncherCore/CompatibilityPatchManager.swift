@@ -192,9 +192,8 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
             throw LauncherError.runtimeInstallFailed(failure)
         }
 
-        try replaceDirectory(at: installPath)
-        try copyDirectoryContents(from: extractURL, to: installPath)
-        try writeModManifest(patch, to: installPath.appendingPathComponent("mod.json", isDirectory: false))
+        try fileManager.replaceDirectory(at: installPath)
+        try fileManager.copyContentsOfDirectory(at: extractURL, to: installPath)
         let patchLibraryURL = installPath.appendingPathComponent("libmcpelauncher-updates.so", isDirectory: false)
         if fileManager.fileExists(atPath: patchLibraryURL.path) {
             try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: patchLibraryURL.path)

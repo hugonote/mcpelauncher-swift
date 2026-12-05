@@ -31,46 +31,8 @@ struct LauncherTouchBarInstaller: View {
         }
 
         Task {
-            await runPrimaryAction()
+            await model.runPrimaryAction()
         }
-    }
-
-    private func runPrimaryAction() async {
-        if LauncherTouchBarRules.needsCredentialRefresh(model) {
-            model.signOut()
-            model.showingLogin = true
-            return
-        }
-        if LauncherTouchBarRules.isPurchaseRequired(model) {
-            model.signOut()
-            model.showingLogin = true
-            return
-        }
-        if LauncherTouchBarRules.shouldFocusRuntime(model) {
-            model.startRuntimeInstall()
-            return
-        }
-        if LauncherTouchBarRules.isMinecraftUpdateAvailable(model) {
-            model.startDownloadAndInstallLatest()
-            return
-        }
-        if model.canUseSelectedVersion {
-            if model.isRuntimeReady {
-                await model.playSelected(captureLog: false)
-            } else {
-                model.startRuntimeInstall()
-            }
-            return
-        }
-        if model.credential == nil {
-            model.showingLogin = true
-            return
-        }
-        if !model.canDownloadRuntime {
-            await model.fetchLatest()
-            return
-        }
-        model.startDownloadAndInstallLatest()
     }
 
     private func playInstalled() {

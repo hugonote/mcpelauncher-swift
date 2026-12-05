@@ -113,12 +113,15 @@ extension LauncherViewModel {
         if shouldTerminateChildren {
             ChildProcessRegistry.shared.terminateAll()
         }
+        resetDownloadProgressTracking()
+        scheduleDownloadOutputCleanup(outputURL)
+    }
+
+    private func resetDownloadProgressTracking() {
         downloadStallTask?.cancel()
         downloadStallTask = nil
         lastDownloadProgressEventDate = nil
         lastDownloadProgressBytes = 0
-        URLCache.shared.removeAllCachedResponses()
-        scheduleDownloadOutputCleanup(outputURL)
     }
 
     private func scheduleDownloadOutputCleanup(_ outputURL: URL?) {
@@ -216,10 +219,7 @@ extension LauncherViewModel {
             guard activeDownloadID == downloadID, !Task.isCancelled else {
                 return false
             }
-            downloadStallTask?.cancel()
-            downloadStallTask = nil
-            lastDownloadProgressEventDate = nil
-            lastDownloadProgressBytes = 0
+            resetDownloadProgressTracking()
 
             downloadState = DownloadState(
                 versionName: downloadable.versionName,
@@ -275,10 +275,8 @@ extension LauncherViewModel {
             activeDownloadID = nil
             activeDownloadOutputURL = nil
             downloadState = DownloadState(versionName: downloadable.versionName, progress: 1, phase: .installed)
-            lastDownloadProgressEventDate = nil
-            lastDownloadProgressBytes = 0
-            errorText = nil
-            updateWarningText = nil
+            resetDownloadProgressTracking()
+            clearMessages()
             return true
         } catch is CancellationError {
             guard activeDownloadID == downloadID else {
@@ -287,13 +285,9 @@ extension LauncherViewModel {
             let outputURL = activeDownloadOutputURL
             activeDownloadID = nil
             activeDownloadOutputURL = nil
-            downloadStallTask?.cancel()
-            downloadStallTask = nil
-            lastDownloadProgressEventDate = nil
-            lastDownloadProgressBytes = 0
-            downloadState = latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
-            errorText = nil
-            updateWarningText = nil
+            resetDownloadProgressTracking()
+            downloadState = idleDownloadState
+            clearMessages()
             scheduleDownloadOutputCleanup(outputURL)
             return false
         } catch {
@@ -302,10 +296,7 @@ extension LauncherViewModel {
             }
             activeDownloadID = nil
             activeDownloadOutputURL = nil
-            downloadStallTask?.cancel()
-            downloadStallTask = nil
-            lastDownloadProgressEventDate = nil
-            lastDownloadProgressBytes = 0
+            resetDownloadProgressTracking()
             downloadState = DownloadState(phase: .failed, error: error.localizedDescription)
             show(error)
             return false

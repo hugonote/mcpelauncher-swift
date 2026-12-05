@@ -200,48 +200,12 @@ extension ContentView {
         ) else {
             return
         }
-        showContentImportAlert(title: result.title, message: result.message)
-    }
-
-    private func incompatibleContentMessage(for warnings: [ContentPackCompatibilityWarning]) -> String {
-        let summary = warnings.count == 1
-            ? "This content requires a newer Minecraft version and may not appear in Minecraft."
-            : "These content items require a newer Minecraft version and may not appear in Minecraft."
-        if warnings.count == 1, let warning = warnings.first {
-            return [
-                summary,
-                "",
-                "\(cleanMinecraftFormattingCodes(warning.contentName)) requires Minecraft \(warning.requiredVersion) or newer.",
-                "Installed: \(warning.installedVersion)."
-            ].joined(separator: "\n")
+        if result.isCleanSuccess {
+            contentImportStatus = result.message
+            AccessibilityNotification.Announcement(result.message).post()
+        } else {
+            showContentImportAlert(title: result.title, message: result.message)
         }
-        let warningLines = warnings
-            .prefix(5)
-            .map {
-                "- \(cleanMinecraftFormattingCodes($0.contentName)) requires Minecraft \($0.requiredVersion) or newer. Installed: \($0.installedVersion)."
-            }
-        let remainingCount = warnings.count - warningLines.count
-        let remainingItem = remainingCount == 1 ? "item" : "items"
-        let remainingLine = remainingCount > 0 ? ["- \(remainingCount) more incompatible content \(remainingItem)."] : []
-        return ([summary, ""] + warningLines + remainingLine)
-            .joined(separator: "\n")
-    }
-
-    private func cleanMinecraftFormattingCodes(_ value: String) -> String {
-        var result = ""
-        var shouldSkipNext = false
-        for character in value {
-            if shouldSkipNext {
-                shouldSkipNext = false
-                continue
-            }
-            if character == "§" {
-                shouldSkipNext = true
-                continue
-            }
-            result.append(character)
-        }
-        return result.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     @MainActor

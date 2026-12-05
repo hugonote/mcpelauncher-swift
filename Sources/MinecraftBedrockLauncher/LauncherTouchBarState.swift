@@ -35,9 +35,12 @@ struct LauncherTouchBarState {
         let progressVisible = Self.isProgressVisible(model)
         let credentialAccessDenied = model.credentialAccessDenied
 
-        primaryTitle = credentialAccessDenied ? "Retry" : Self.primaryButtonTitle(model)
-        primarySystemImage = credentialAccessDenied ? "arrow.clockwise" : Self.primaryButtonIcon(model)
-        isPrimaryDisabled = credentialAccessDenied ? false : Self.isPrimaryButtonDisabled(model)
+        let action = model.primaryAction
+        let primaryButtonTitle = action == .signIn || action == .signInAgain ? "Sign In…" : action.title
+        primaryTitle = credentialAccessDenied ? "Retry" : primaryButtonTitle
+        primarySystemImage = credentialAccessDenied ? "arrow.clockwise" : action.systemImage
+        isPrimaryWide = !credentialAccessDenied && action == .switchAccount
+        isPrimaryDisabled = credentialAccessDenied ? false : model.isGameLaunchBlocked
         isSignInVisible = credentialAccessDenied ? false : Self.isSignInVisible(model, isProgressVisible: progressVisible)
         let progressInfo = Self.progressInfo(model)
         progress = Self.progress(model)
@@ -51,77 +54,6 @@ struct LauncherTouchBarState {
         isTrailingActionsVisible = Self.areTrailingActionsVisible(model, isProgressVisible: progressVisible)
         isPlaySideVisible = credentialAccessDenied ? false : Self.isPlaySideVisible(model, isProgressVisible: progressVisible)
         isHidden = model.activeIssue == .bundledHelperMissing
-    }
-
-    @MainActor
-    private static func primaryButtonTitle(_ model: LauncherViewModel) -> String {
-        if LauncherTouchBarRules.needsCredentialRefresh(model) {
-            return "Sign In…"
-        }
-        if LauncherTouchBarRules.isPurchaseRequired(model) {
-            return "Switch Account"
-        }
-        if LauncherTouchBarRules.shouldFocusRuntime(model) {
-            return "Download"
-        }
-        if LauncherTouchBarRules.isMinecraftUpdateAvailable(model) {
-            if let installed = model.selectedVersion,
-               let latest = model.latestVersion,
-               latest.versionCode < installed.versionCode {
-                return "Downgrade"
-            }
-            return "Update"
-        }
-        if model.canUseSelectedVersion {
-            if model.isRuntimeReady {
-                return "Play"
-            }
-            return "Download"
-        }
-        if model.credential == nil {
-            return "Sign In…"
-        }
-        if model.downloadState.phase == .failed {
-            return "Retry"
-        }
-        if model.latestVersion == nil {
-            return "Check"
-        }
-        return "Download"
-    }
-
-    @MainActor
-    private static func primaryButtonIcon(_ model: LauncherViewModel) -> String {
-        if LauncherTouchBarRules.needsCredentialRefresh(model) {
-            return "person.crop.circle.badge.plus"
-        }
-        if LauncherTouchBarRules.isPurchaseRequired(model) {
-            return "person.crop.circle.badge.plus"
-        }
-        if LauncherTouchBarRules.shouldFocusRuntime(model) {
-            return "arrow.down.circle"
-        }
-        if LauncherTouchBarRules.isMinecraftUpdateAvailable(model) {
-            return "arrow.down.circle"
-        }
-        if model.canUseSelectedVersion {
-            return model.isRuntimeReady ? "play.fill" : "arrow.down.circle"
-        }
-        if model.credential == nil {
-            return "person.crop.circle.badge.plus"
-        }
-        if model.downloadState.phase == .failed {
-            return "arrow.clockwise"
-        }
-        if model.latestVersion == nil {
-            return "arrow.clockwise"
-        }
-        return "arrow.down.circle"
-    }
-
-    @MainActor
-    private static func isPrimaryButtonDisabled(_ model: LauncherViewModel) -> Bool {
-        model.isGameLaunchBlocked
     }
 
     @MainActor
@@ -316,55 +248,4 @@ struct LauncherTouchBarState {
 private struct ProgressInfo {
     var percentText: String?
     var detailText: String?
-
-    var accessibilityText: String? {
-        [percentText, detailText]
-            .compactMap { $0 }
-            .joined(separator: " ")
-            .nilIfEmpty
-    }
-}
-
-enum LauncherTouchBarRules {
-    @MainActor
-    static func isPurchaseRequired(_ model: LauncherViewModel) -> Bool {
-        guard model.credential != nil,
-              model.downloadState.phase == .failed else {
-            return false
-        }
-        return model.activeIssue == .minecraftNotOwned
-    }
-
-    @MainActor
-    static func needsCredentialRefresh(_ model: LauncherViewModel) -> Bool {
-        guard model.credential != nil,
-              model.downloadState.phase == .failed else {
-            return false
-        }
-        return model.activeIssue == .googlePlayCredentialRequiresSignIn
-    }
-
-    @MainActor
-    static func shouldFocusRuntime(_ model: LauncherViewModel) -> Bool {
-        !model.isRuntimeReady
-            && !model.isRuntimeBusy
-            && model.runtimeState.phase != .checking
-            && model.canDownloadRuntime
-    }
-
-    @MainActor
-    static func isMinecraftUpdateAvailable(_ model: LauncherViewModel) -> Bool {
-        guard model.credential != nil,
-              let latest = model.latestVersion,
-              let installed = model.selectedVersion else {
-            return false
-        }
-        return installed.versionCode != latest.versionCode
-    }
-}
-
-private extension String {
-    var nilIfEmpty: String? {
-        isEmpty ? nil : self
-    }
 }

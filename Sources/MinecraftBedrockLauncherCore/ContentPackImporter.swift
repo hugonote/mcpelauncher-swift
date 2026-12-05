@@ -151,12 +151,11 @@ public struct ContentPackImporter: @unchecked Sendable {
         defer { try? fileManager.removeItem(at: workURL) }
 
         try fileManager.createDirectory(at: extractURL, withIntermediateDirectories: true)
-        let result = try processRunner.run(
-            executableURL: dittoURL,
-            arguments: ["-x", "-k", fileURL.path, extractURL.path],
-            input: nil,
-            currentDirectoryURL: nil,
-            environment: [:]
+        let manifestsOnly = try? processRunner.run(
+            executableURL: URL(fileURLWithPath: "/usr/bin/unzip"),
+            arguments: ["-qq", "-o", fileURL.path, "*manifest.json", "*level.dat"]
+                + ContentFileType.allCases.map { "*.\($0.rawValue)" }
+                + ["-x", "__MACOSX/*", "-d", extractURL.path]
         )
         guard result.status == 0 else {
             throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)

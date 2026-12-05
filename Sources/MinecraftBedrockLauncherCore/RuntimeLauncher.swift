@@ -26,90 +26,6 @@ public struct RuntimeLauncher: @unchecked Sendable {
         self.fileManager = fileManager
         self.processRunner = processRunner
         self.applicationLauncher = applicationLauncher
-        self.detachedCredentialCleanupDelay = detachedCredentialCleanupDelay
-    }
-
-    public func launch(
-        runtimePath: URL,
-        version: InstalledVersion,
-        compatibilityPatchPath: URL? = nil,
-        dataPath: URL? = nil,
-        cachePath: URL? = nil,
-        credentialsHelperDirectory: URL? = nil,
-        googleCredential: GoogleCredential? = nil,
-        logURL: URL? = nil
-    ) throws {
-        let executableURL = try runtimeExecutable(in: runtimePath)
-        try removeShadowingRuntimeHelpers(nextTo: executableURL, from: credentialsHelperDirectory)
-        var arguments = ["--disable-fmod"]
-        if !Self.falseyEnvironmentValue("MCPELAUNCHER_FORCE_FES") {
-            arguments.append("-fes")
-        }
-        if let compatibilityPatchPath {
-            arguments += ["-m", compatibilityPatchPath.path]
-        }
-        if let dataPath {
-            arguments += ["-dd", dataPath.path]
-        }
-        if let cachePath {
-            arguments += ["-dc", cachePath.path]
-        }
-        arguments += ["-dg", version.installPath.path]
-
-        let currentDirectoryURL = runtimeWorkingDirectory(for: executableURL, runtimePath: runtimePath)
-
-        let credentialFileURL = try googleCredential.map {
-            try GoogleCredentialFileTransfer.writeCredential($0, fileManager: fileManager)
-        }
-        defer {
-            GoogleCredentialFileTransfer.removeCredentialFile(at: credentialFileURL, fileManager: fileManager)
-        }
-
-        var environment = [
-            "SDL_AUDIODRIVER": ProcessInfo.processInfo.environment["SDL_AUDIODRIVER"] ?? "coreaudio",
-            "AUDIO_SAMPLE_RATE": ProcessInfo.processInfo.environment["AUDIO_SAMPLE_RATE"] ?? "48000",
-            "MCPELAUNCHER_GOOGLE_EMAIL": "",
-            "MCPELAUNCHER_GOOGLE_TOKEN": "",
-            GoogleCredentialFileTransfer.environmentKey: ""
-        ]
-        let xdgRuntimeDataURL = runtimePath.appendingPathComponent("Resources/mcpelauncher", isDirectory: true)
-        if fileManager.fileExists(atPath: xdgRuntimeDataURL.path) {
-            var xdgDataDirs = runtimePath.appendingPathComponent("Resources", isDirectory: true).path
-            if let existing = ProcessInfo.processInfo.environment["XDG_DATA_DIRS"], !existing.isEmpty {
-                xdgDataDirs += ":\(existing)"
-            }
-            environment["XDG_DATA_DIRS"] = xdgDataDirs
-        }
-        if let credentialsHelperDirectory {
-            let existingPath = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
-            environment["PATH"] = credentialsHelperDirectory.path + ":" + existingPath
-        }
-        if let credentialFileURL {
-            environment[GoogleCredentialFileTransfer.environmentKey] = credentialFileURL.path
-        }
-
-        let result = try processRunner.run(
-            executableURL: executableURL,
-            arguments: arguments,
-            input: nil,
-            currentDirectoryURL: currentDirectoryURL,
-            environment: environment
-        )
-        try writeLaunchLog(
-            result,
-            executableURL: executableURL,
-            arguments: arguments,
-            currentDirectoryURL: currentDirectoryURL,
-            environment: environment,
-            logURL: logURL
-        )
-        guard result.status == 0 else {
-            throw LauncherError.gameLaunchFailed(
-                status: result.status,
-                logURL: logURL,
-                outputTail: Self.outputTail(stdout: result.stdoutString, stderr: result.stderrString)
-            )
-        }
     }
 
     public func launchDetached(
@@ -426,7 +342,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
                 .appendingPathComponent(name, isDirectory: false)
             guard source.standardizedFileURL != destination.standardizedFileURL,
                   fileManager.isExecutableFile(atPath: source.path),
-                  fileManager.fileExists(atPath: destination.path) || isSymbolicLink(at: destination) else { continue }
+                  fileManager.fileExists(atPath: destination.path) || fileManager.isSymbolicLink(at: destination) else { continue }
             try fileManager.removeItem(at: destination)
         }
     }
@@ -446,41 +362,6 @@ public struct RuntimeLauncher: @unchecked Sendable {
         )
     }
 
-    private func writeLaunchLog(
-        _ result: ProcessResult,
-        executableURL: URL,
-        arguments: [String],
-        currentDirectoryURL: URL,
-        environment: [String: String],
-        logURL: URL?
-    ) throws {
-        guard let logURL else {
-            return
-        }
-        let environmentText = environment
-            .sorted { $0.key < $1.key }
-            .map { "\($0.key)=\(Self.redactedEnvironmentValue(key: $0.key, value: $0.value))" }
-            .joined(separator: "\n")
-        let text = """
-        executable: \(executableURL.path)
-        arguments: \(arguments.joined(separator: " "))
-        cwd: \(currentDirectoryURL.path)
-        status: \(result.status)
-
-        environment:
-        \(environmentText)
-
-        stdout:
-        \(Self.redactedText(result.stdoutString))
-
-        stderr:
-        \(Self.redactedText(result.stderrString))
-        """
-        try fileManager.createDirectory(at: logURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try text.write(to: logURL, atomically: true, encoding: .utf8)
-        try fileManager.setAttributes([.posixPermissions: NSNumber(value: 0o600)], ofItemAtPath: logURL.path)
-    }
-
     private func prepareClientAppBundle(
         runtimePath: URL,
         clientWrapperExecutableURL: URL,
@@ -494,13 +375,13 @@ public struct RuntimeLauncher: @unchecked Sendable {
         try fileManager.createDirectory(at: resourcesURL, withIntermediateDirectories: true)
 
         let wrapperDestinationURL = macOSURL.appendingPathComponent(Self.clientWrapperExecutableName, isDirectory: false)
-        try copyItemReplacingExisting(from: clientWrapperExecutableURL, to: wrapperDestinationURL)
+        try fileManager.copyItemReplacingExisting(from: clientWrapperExecutableURL, to: wrapperDestinationURL)
         try fileManager.setAttributes([.posixPermissions: NSNumber(value: 0o755)], ofItemAtPath: wrapperDestinationURL.path)
 
         let runtimeFrameworksURL = runtimePath.appendingPathComponent("Frameworks", isDirectory: true)
         if fileManager.fileExists(atPath: runtimeFrameworksURL.path) {
             let appFrameworksURL = contentsURL.appendingPathComponent("Frameworks", isDirectory: true)
-            try removeItemIfPresent(at: appFrameworksURL)
+            try fileManager.removeItemIfPresent(at: appFrameworksURL)
             try fileManager.createSymbolicLink(
                 atPath: appFrameworksURL.path,
                 withDestinationPath: "../../Frameworks"
@@ -509,7 +390,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
 
         if let iconURL, fileManager.fileExists(atPath: iconURL.path) {
             let iconDestinationURL = resourcesURL.appendingPathComponent("\(Self.clientIconName).icns", isDirectory: false)
-            try copyItemReplacingExisting(from: iconURL, to: iconDestinationURL)
+            try fileManager.copyItemReplacingExisting(from: iconURL, to: iconDestinationURL)
         }
 
         let info: [String: Any] = [
@@ -531,27 +412,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         ]
         let data = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
         try data.write(to: contentsURL.appendingPathComponent("Info.plist", isDirectory: false), options: .atomic)
-        return ClientAppBundle(appURL: appURL)
-    }
-
-    private func copyItemReplacingExisting(from sourceURL: URL, to destinationURL: URL) throws {
-        try removeItemIfPresent(at: destinationURL)
-        try fileManager.createDirectory(
-            at: destinationURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try fileManager.copyItem(at: sourceURL, to: destinationURL)
-    }
-
-    private func removeItemIfPresent(at url: URL) throws {
-        var isDirectory: ObjCBool = false
-        if fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory) || isSymbolicLink(at: url) {
-            try fileManager.removeItem(at: url)
-        }
-    }
-
-    private func isSymbolicLink(at url: URL) -> Bool {
-        (try? fileManager.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType) == .typeSymbolicLink
+        return appURL
     }
 
     private func writeDetachedLaunchLog(
@@ -648,22 +509,6 @@ public struct RuntimeLauncher: @unchecked Sendable {
             .split(separator: "\n", omittingEmptySubsequences: false)
             .filter { !isNoisyImageDecodeLine(String($0)) }
             .joined(separator: "\n")
-    }
-
-    private static func isNoisyImageDecodeLine(_ line: String) -> Bool {
-        line.contains("NO LOG FILE! - Image failed to load from memory")
-            && line.contains("Reason: unknown image type")
-    }
-
-    private static func redactedEnvironmentValue(key: String, value: String) -> String {
-        switch key {
-        case "MCPELAUNCHER_GOOGLE_EMAIL",
-             "MCPELAUNCHER_GOOGLE_TOKEN",
-             GoogleCredentialFileTransfer.environmentKey:
-            return value.isEmpty ? "" : "<redacted>"
-        default:
-            return value
-        }
     }
 }
 

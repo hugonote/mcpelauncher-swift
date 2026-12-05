@@ -205,17 +205,6 @@ struct ContentView: View {
         DockProgressController.shared.update(downloadState: model.downloadState, runtimeState: model.runtimeState)
     }
 
-    private func revealLauncherAfterFailedQuickLaunchIfNeeded() {
-        guard model.isShowingRunningGameWarning
-            || model.errorText != nil
-            || model.downloadState.phase == .failed
-            || model.runtimeState.phase == .failed else {
-            return
-        }
-        isStartupComplete = true
-        StartupWindowVisibility.shared.revealLauncherWindow()
-    }
-
     func playTitleIconEntranceIfNeeded() {
         guard isStartupComplete else {
             return

@@ -9,10 +9,6 @@ final class DockProgressController {
 
     private init() {}
 
-    func update(downloadState: DownloadState) {
-        update(progress: dockProgress(for: downloadState))
-    }
-
     func update(downloadState: DownloadState, runtimeState: RuntimeState) {
         update(progress: dockProgress(for: runtimeState) ?? dockProgress(for: downloadState))
     }

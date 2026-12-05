@@ -352,7 +352,7 @@ public struct ContentPackImporter: @unchecked Sendable {
 
     private func uniqueDestinationURL(in containerURL: URL, preferredName: String) throws -> URL {
         try fileManager.createDirectory(at: containerURL, withIntermediateDirectories: true)
-        let baseName = sanitizedFolderName(preferredName)
+        let baseName = Self.sanitizedFolderName(preferredName)
         var candidate = containerURL.appendingPathComponent(baseName, isDirectory: true)
         var index = 2
         while fileManager.fileExists(atPath: candidate.path) {
@@ -362,7 +362,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         return candidate
     }
 
-    private func sanitizedFolderName(_ name: String) -> String {
+    static func sanitizedFolderName(_ name: String) -> String {
         let invalidCharacters = CharacterSet(charactersIn: "/\\:?%*|\"<>")
             .union(.newlines)
             .union(.controlCharacters)
@@ -472,7 +472,7 @@ private struct ContentManifest: Decodable {
     var modules: [Module]
 }
 
-private struct MinecraftContentVersion: Comparable, CustomStringConvertible {
+struct MinecraftContentVersion: Comparable, CustomStringConvertible {
     var components: [Int]
 
     init?(manifestComponents: [Int]) {

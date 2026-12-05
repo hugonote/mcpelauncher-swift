@@ -55,6 +55,18 @@ public struct AppPaths: Equatable, Sendable {
             .appendingPathComponent("com.mojang", isDirectory: true)
     }
 
+    public var minecraftWorldsURL: URL {
+        minecraftMojangURL.appendingPathComponent("minecraftWorlds", isDirectory: true)
+    }
+
+    public var modsURL: URL {
+        baseURL.appendingPathComponent("Mods", isDirectory: true)
+    }
+
+    public var worldBackupsURL: URL {
+        baseURL.appendingPathComponent("WorldBackups", isDirectory: true)
+    }
+
     public var logsURL: URL {
         baseURL.appendingPathComponent("Logs", isDirectory: true)
     }
@@ -127,7 +139,9 @@ public enum LauncherError: Error, LocalizedError, Equatable {
     case unsupportedMinecraftVersion(versionName: String, versionCode: Int, supportedVersionName: String?, supportedVersionCode: Int?)
     case gameLaunchFailed(status: Int32, logURL: URL?, outputTail: String)
     case unsupportedContentPack(URL)
-    case contentPackImportFailed(URL, reason: String)
+    case contentPackImportFailed(URL, reason: String, toolOutput: String = "")
+    case modInstallFailed(String)
+    case worldBackupFailed(String)
 
     public var errorDescription: String? {
         switch self {
@@ -172,6 +186,10 @@ public enum LauncherError: Error, LocalizedError, Equatable {
             return "Unsupported Minecraft content file: \(url.lastPathComponent)."
         case .contentPackImportFailed(let url, let reason):
             return "Could not import \(url.lastPathComponent): \(reason)"
+        case .modInstallFailed(let reason):
+            return "Could not install mod: \(reason)"
+        case .worldBackupFailed(let reason):
+            return "World backup failed: \(reason)"
         }
     }
 }

@@ -2,7 +2,15 @@ import Foundation
 
 public struct CompatibilityPatchManager: @unchecked Sendable {
     public static let defaultModDBURL = URL(string: "https://raw.githubusercontent.com/minecraft-linux/mcpelauncher-moddb/main/moddb.json")!
-    public static let abi = "arm64-v8a"
+    static let patchModName = "mcpelauncher-updates"
+
+    static func fetchModDBEntries() async throws -> [ModDBEntry] {
+        let (data, response) = try await URLSession.shared.data(from: defaultModDBURL)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw LauncherError.runtimeInstallFailed("Compatibility moddb lookup returned HTTP \(http.statusCode).")
+        }
+        return try JSONDecoder().decode([ModDBEntry].self, from: data)
+    }
 
     private let paths: AppPaths
     private let processRunner: ProcessRunning
@@ -116,12 +124,11 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
     }
 
     public func resolveLatestPatch() async throws -> CompatibilityPatchRelease {
-        let (data, response) = try await URLSession.shared.data(from: Self.defaultModDBURL)
-        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw LauncherError.runtimeInstallFailed("Compatibility moddb lookup returned HTTP \(http.statusCode).")
-        }
-        let entries = try decoder.decode([ModDBEntry].self, from: data)
-        guard let entry = entries.first(where: { $0.name == "mcpelauncher-updates" }) else {
+        try Self.patchRelease(from: try await Self.fetchModDBEntries())
+    }
+
+    static func patchRelease(from entries: [ModDBEntry]) throws -> CompatibilityPatchRelease {
+        guard let entry = entries.first(where: { $0.name == Self.patchModName }) else {
             throw LauncherError.runtimeInstallFailed("mcpelauncher-updates was not found in moddb.")
         }
         guard let version = entry.versions
@@ -180,16 +187,9 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         }
         try fileManager.moveItem(at: downloadedURL, to: archiveURL)
 
-        try replaceDirectory(at: extractURL)
-        let result = try processRunner.run(
-            executableURL: URL(fileURLWithPath: "/usr/bin/ditto"),
-            arguments: ["-x", "-k", archiveURL.path, extractURL.path],
-            input: nil,
-            currentDirectoryURL: nil,
-            environment: [:]
-        )
-        guard result.status == 0 else {
-            throw LauncherError.runtimeInstallFailed(result.stderrString)
+        try fileManager.replaceDirectory(at: extractURL)
+        if let failure = try processRunner.runDitto(["-x", "-k", archiveURL.path, extractURL.path]) {
+            throw LauncherError.runtimeInstallFailed(failure)
         }
 
         try replaceDirectory(at: installPath)

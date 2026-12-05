@@ -116,6 +116,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         runtimePath: URL,
         version: InstalledVersion,
         compatibilityPatchPath: URL? = nil,
+        modDirectories: [URL] = [],
         dataPath: URL? = nil,
         cachePath: URL? = nil,
         credentialsHelperDirectory: URL? = nil,
@@ -128,6 +129,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
             runtimePath: runtimePath,
             version: version,
             compatibilityPatchPath: compatibilityPatchPath,
+            modDirectories: modDirectories,
             dataPath: dataPath,
             cachePath: cachePath,
             credentialsHelperDirectory: credentialsHelperDirectory,
@@ -350,6 +352,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         runtimePath: URL,
         version: InstalledVersion,
         compatibilityPatchPath: URL?,
+        modDirectories: [URL] = [],
         dataPath: URL?,
         cachePath: URL?,
         credentialsHelperDirectory: URL?,
@@ -357,20 +360,11 @@ public struct RuntimeLauncher: @unchecked Sendable {
     ) throws -> LaunchCommand {
         let executableURL = try runtimeExecutable(in: runtimePath)
         try removeShadowingRuntimeHelpers(nextTo: executableURL, from: credentialsHelperDirectory)
-        var arguments = ["--disable-fmod"]
-        if !Self.falseyEnvironmentValue("MCPELAUNCHER_FORCE_FES") {
-            arguments.append("-fes")
-        }
-        if let compatibilityPatchPath {
-            arguments += ["-m", compatibilityPatchPath.path]
-        }
-        if let dataPath {
-            arguments += ["-dd", dataPath.path]
-        }
-        if let cachePath {
-            arguments += ["-dc", cachePath.path]
-        }
-        arguments += ["-dg", version.installPath.path]
+        let arguments = Self.clientArguments(
+            gamePath: version.installPath,
+            modDirectories: [compatibilityPatchPath].compactMap { $0 } + modDirectories,
+            dataPath: dataPath
+        )
 
         let currentDirectoryURL = runtimeWorkingDirectory(for: executableURL, runtimePath: runtimePath)
 
@@ -407,6 +401,21 @@ public struct RuntimeLauncher: @unchecked Sendable {
             environment: environment,
             credentialFileURL: credentialFileURL
         )
+    }
+
+    static func clientArguments(
+        gamePath: URL,
+        modDirectories: [URL],
+        dataPath: URL?
+    ) -> [String] {
+        var arguments = ["--disable-fmod", "-fes"]
+        if !modDirectories.isEmpty {
+            arguments += ["-m", modDirectories.map(\.path).joined(separator: ",")]
+        }
+        if let dataPath {
+            arguments += ["-dd", dataPath.path, "-dc", dataPath.path]
+        }
+        return arguments + ["-dg", gamePath.path]
     }
 
     private func removeShadowingRuntimeHelpers(nextTo executableURL: URL, from directory: URL?) throws {

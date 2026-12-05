@@ -49,11 +49,7 @@ struct AboutView: View {
         .padding(.top, 18)
         .padding(.bottom, 22)
         .frame(width: 360, height: 255)
-        .background(
-            Button("", action: { dismiss() })
-                .keyboardShortcut(.cancelAction)
-                .opacity(0)
-        )
+        .dismissesOnEscape(dismiss)
     }
 
     private var thirdPartyNoticesURL: URL {

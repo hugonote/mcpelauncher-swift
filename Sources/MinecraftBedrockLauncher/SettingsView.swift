@@ -36,83 +36,71 @@ struct SettingsView: View {
                 )
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Game")
-                    .font(.headline)
-
-                VStack(spacing: 0) {
-                    ToggleRow(
-                        title: "Quick Launch",
-                        subtitle: "Start Minecraft automatically",
-                        systemImage: "bolt.fill",
-                        isOn: quickLaunchBinding
-                    )
-                    Divider()
-                    ToggleRow(
-                        title: "Status Bar",
-                        subtitle: "Show runtime menu in Minecraft",
-                        systemImage: "menubar.rectangle",
-                        isOn: $showInGameStatusBar
-                    )
-                    Divider()
-                    ToggleRow(
-                        title: "VSync",
-                        subtitle: "Synchronize frame pacing",
-                        systemImage: "display",
-                        isOn: $vSyncEnabled
-                    )
-                    Divider()
-                    MenuPickerRow(
-                        title: "FPS Counter",
-                        subtitle: "Frame rate overlay",
-                        systemImage: "speedometer",
-                        selection: $fpsCounterVisibility,
-                        options: [
-                            .init(title: "Off", value: RuntimeHUDVisibility.off.rawValue),
-                            .init(title: "In Game", value: RuntimeHUDVisibility.inGame.rawValue),
-                            .init(title: "Always", value: RuntimeHUDVisibility.always.rawValue)
-                        ]
-                    )
-                }
-                .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+            SettingsSection(title: "Game") {
+                ToggleRow(
+                    title: "Quick Launch",
+                    subtitle: "Start Minecraft automatically",
+                    systemImage: "bolt.fill",
+                    isOn: quickLaunchBinding
+                )
+                Divider()
+                ToggleRow(
+                    title: "Status Bar",
+                    subtitle: "Show runtime menu in Minecraft",
+                    systemImage: "menubar.rectangle",
+                    isOn: $showInGameStatusBar
+                )
+                Divider()
+                ToggleRow(
+                    title: "VSync",
+                    subtitle: "Synchronize frame pacing",
+                    systemImage: "display",
+                    isOn: $vSyncEnabled
+                )
+                Divider()
+                MenuPickerRow(
+                    title: "FPS Counter",
+                    subtitle: "Frame rate overlay",
+                    systemImage: "speedometer",
+                    selection: $fpsCounterVisibility,
+                    options: [
+                        .init(title: "Off", value: RuntimeHUDVisibility.off.rawValue),
+                        .init(title: "In Game", value: RuntimeHUDVisibility.inGame.rawValue),
+                        .init(title: "Always", value: RuntimeHUDVisibility.always.rawValue)
+                    ]
+                )
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Storage")
-                    .font(.headline)
-
-                VStack(spacing: 0) {
-                    DeleteRow(
-                        title: "Delete Runtime",
-                        subtitle: "Remove native launcher files",
-                        systemImage: "cpu",
-                        isWorking: model.isDeletingRuntime,
-                        isComplete: completedAction == .runtime,
-                        isDisabled: model.isStorageActionBusy,
-                        action: { pendingDeleteAction = .runtime }
-                    )
-                    Divider()
-                    DeleteRow(
-                        title: "Delete Game",
-                        subtitle: "Remove installed version",
-                        systemImage: "cube",
-                        isWorking: model.isDeletingGame,
-                        isComplete: completedAction == .game,
-                        isDisabled: model.isStorageActionBusy,
-                        action: { pendingDeleteAction = .game }
-                    )
-                    Divider()
-                    DeleteRow(
-                        title: "Delete Data",
-                        subtitle: "Remove saves, settings, and cache",
-                        systemImage: "externaldrive",
-                        isWorking: model.isDeletingData,
-                        isComplete: completedAction == .data,
-                        isDisabled: model.isStorageActionBusy,
-                        action: { pendingDeleteAction = .data }
-                    )
-                }
-                .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+            SettingsSection(title: "Storage") {
+                DeleteRow(
+                    title: "Delete Runtime",
+                    subtitle: "Remove native launcher files",
+                    systemImage: "cpu",
+                    isWorking: model.isDeletingRuntime,
+                    isComplete: completedAction == .runtime,
+                    isDisabled: model.isStorageActionBusy,
+                    action: { pendingDeleteAction = .runtime }
+                )
+                Divider()
+                DeleteRow(
+                    title: "Delete Game",
+                    subtitle: "Remove all installed versions",
+                    systemImage: "cube",
+                    isWorking: model.isDeletingGame,
+                    isComplete: completedAction == .game,
+                    isDisabled: model.isStorageActionBusy,
+                    action: { pendingDeleteAction = .game }
+                )
+                Divider()
+                DeleteRow(
+                    title: "Delete Data",
+                    subtitle: "Remove saves, settings, and cache",
+                    systemImage: "externaldrive",
+                    isWorking: model.isDeletingData,
+                    isComplete: completedAction == .data,
+                    isDisabled: model.isStorageActionBusy,
+                    action: { pendingDeleteAction = .data }
+                )
             }
         }
         .padding(16)

@@ -30,8 +30,12 @@ struct GoogleLoginSheet: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
+                        .minimumHitSize()
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .labeledHelp("Cancel")
             }
 
             WebLoginView { token, userID in

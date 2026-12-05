@@ -17,7 +17,6 @@ struct VisualEffectBackground: NSViewRepresentable {
         let view = NSVisualEffectView()
         view.material = .hudWindow
         view.blendingMode = .behindWindow
-        view.state = .active
         return view
     }
 

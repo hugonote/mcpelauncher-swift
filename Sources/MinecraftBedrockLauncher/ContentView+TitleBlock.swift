@@ -69,34 +69,26 @@ extension ContentView {
                 .help(subtitleMessage?.detail ?? versionText)
 
             if let error = subtitleError {
-                Button {
-                    isShowingErrorDetails.toggle()
-                } label: {
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .help("Error Details")
-                .popover(isPresented: $isShowingErrorDetails, arrowEdge: .bottom) {
-                    errorDetailsPopover(error)
-                }
+                infoButton("Error Details", isPresented: $isShowingErrorDetails)
+                    .popover(isPresented: $isShowingErrorDetails, arrowEdge: .bottom) {
+                        errorDetailsPopover(error)
+                    }
             } else if shouldShowVersionInfoButton {
-                Button {
-                    isShowingVersionInfo.toggle()
-                } label: {
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .help("Version Details")
-                .popover(isPresented: $isShowingVersionInfo, arrowEdge: .bottom) {
-                    versionInfoPopover
-                }
+                infoButton("Version Details", isPresented: $isShowingVersionInfo)
+                    .popover(isPresented: $isShowingVersionInfo, arrowEdge: .bottom) {
+                        versionInfoPopover
+                    }
             }
         }
         .frame(maxWidth: usesMultilineSubtitle ? 280 : .infinity)
+    }
+
+    private func infoButton(_ title: String, isPresented: Binding<Bool>) -> some View {
+        BorderlessButton(title: title, action: { isPresented.wrappedValue.toggle() }) {
+            Image(systemName: "info.circle.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
     }
 
     @ViewBuilder
@@ -119,15 +111,11 @@ extension ContentView {
                 Text("Versions")
                     .font(.headline)
                 Spacer()
-                Button {
+                BorderlessButton("Refresh", systemImage: "arrow.clockwise") {
                     isShowingVersionInfo = false
                     Task { await model.refreshVersionInfo() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
                 }
-                .buttonStyle(.borderless)
                 .disabled(model.isGooglePlayBusy || model.isRuntimeBusy)
-                .help("Refresh")
             }
 
             VStack(alignment: .leading, spacing: 7) {
@@ -168,6 +156,7 @@ extension ContentView {
                         }
                     }
                     .frame(width: 68, alignment: .trailing)
+                    .minimumHitSize()
                 }
                 .buttonStyle(.borderless)
                 .help(didCopyError ? "Copied" : "Copy Error")

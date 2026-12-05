@@ -85,8 +85,7 @@ struct TitleIconBadgeView: View {
         }
         .frame(width: 18, height: 18)
         .shadow(color: .black.opacity(0.12), radius: 1.5, x: 0, y: 1)
-        .accessibilityLabel(kind.accessibilityLabel)
-        .help(kind.accessibilityLabel)
+        .labeledHelp(kind.accessibilityLabel)
     }
 
     private var missingBadge: some View {

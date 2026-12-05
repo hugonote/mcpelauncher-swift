@@ -80,7 +80,6 @@ struct DeleteRow: View {
                 .animation(.easeInOut(duration: 0.18), value: isWorking)
                 .animation(.easeInOut(duration: 0.18), value: isComplete)
             }
-            .buttonStyle(.borderless)
             .disabled(isDisabled)
         }
     }

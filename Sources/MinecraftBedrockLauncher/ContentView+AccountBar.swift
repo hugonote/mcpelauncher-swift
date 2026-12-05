@@ -22,11 +22,7 @@ extension ContentView {
             } else {
                 Button {
                     model.showingSignOutConfirmation = true
-                } label: {
-                    Image(systemName: "rectangle.portrait.and.arrow.right")
                 }
-                .buttonStyle(.borderless)
-                .help("Sign Out")
             }
         }
         .frame(height: 28)

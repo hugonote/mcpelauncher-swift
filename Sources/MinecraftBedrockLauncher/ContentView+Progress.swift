@@ -5,147 +5,82 @@ extension ContentView {
     @ViewBuilder
     var progress: some View {
         if model.isImportingContent {
-            if let contentImportProgress = model.contentImportProgress {
-                contentImportProgressView(contentImportProgress)
-            } else {
-                inlineProgressText(primary: model.importingContentDescription?.importingText ?? "Importing Minecraft content")
-            }
+            progressBar(
+                value: model.contentImportProgress?.fraction,
+                primary: model.importingContentDescription?.importingText ?? "Importing Minecraft content",
+                secondary: model.contentImportProgress?.text
+            )
         } else if isProcessingQueuedContentImport {
-            inlineProgressText(primary: "Importing Minecraft content")
+            progressBar(primary: "Importing Minecraft content")
         } else if hasQueuedOrActiveContentImport {
-            inlineProgressText(primary: "Preparing Minecraft content import")
+            progressBar(primary: "Preparing Minecraft content import")
         } else if model.canSkipRuntimeUpdateCheck {
             runtimeProgress
-        } else if isShowingDownloadProgress {
-            VStack(spacing: 6) {
-                if model.downloadState.phase == .extracting {
-                    inlineProgressText(primary: downloadStatusText)
-                } else {
-                    if isDeterminateDownloadProgress {
-                        ProgressView(value: model.downloadState.progress)
-                        HStack(spacing: 8) {
-                            progressText(primary: downloadStatusText, secondary: downloadSecondaryStatusText)
-                            if model.downloadState.phase == .downloading {
-                                Button {
-                                    model.cancelDownload()
-                                } label: {
-                                    Image(systemName: "xmark")
-                                }
-                                .buttonStyle(.borderless)
-                                .controlSize(.small)
-                                .help("Cancel Download")
-                            }
-                        }
-                    } else {
-                        inlineProgressText(primary: downloadStatusText, secondary: downloadSecondaryStatusText)
+        } else if model.isGooglePlayBusy {
+            let isDownloading = model.downloadState.phase == .downloading
+            progressBar(
+                value: isDownloading ? model.downloadState.progress : nil,
+                primary: downloadStatusText,
+                secondary: downloadSecondaryStatusText
+            ) {
+                if isDownloading {
+                    BorderlessButton("Cancel Download", systemImage: "xmark") {
+                        model.cancelDownload()
                     }
+                    .controlSize(.small)
                 }
             }
         } else if model.isRuntimeBusy {
             runtimeProgress
         } else if model.isCheckingLauncherUpdates {
-            inlineProgressText(primary: "Checking for updates")
-        }
-    }
-
-    private func contentImportProgressView(_ importProgress: ContentImportProgress) -> some View {
-        VStack(spacing: 6) {
-            ProgressView(value: importProgress.fraction)
-            progressText(
-                primary: model.importingContentDescription?.importingText ?? "Importing Minecraft content",
-                secondary: importProgress.text
-            )
+            progressBar(primary: "Checking for updates")
         }
     }
 
     private var runtimeProgress: some View {
-        VStack(spacing: 6) {
-            if model.runtimeState.phase == .installing {
-                inlineProgressText(primary: runtimeProgressText, height: 50)
-            } else {
-                if isDeterminateRuntimeProgress {
-                    ProgressView(value: model.runtimeState.progress)
-                    if model.canSkipRuntimeUpdateCheck {
-                        runtimeSkipProgress
-                    } else {
-                        runtimeCancelableProgressText
-                    }
-                } else {
-                    if model.runtimeState.phase == .checking {
-                        runtimeSkipProgress
-                    } else if model.runtimeState.phase == .downloading {
-                        runtimeCancelableInlineProgress
-                    } else {
-                        inlineProgressText(primary: runtimeProgressText, secondary: runtimeSecondaryProgressText)
-                    }
+        let phase = model.runtimeState.phase
+        let canSkip = model.canSkipRuntimeUpdateCheck
+        return progressBar(
+            value: isDeterminateRuntimeProgress ? model.runtimeState.progress : nil,
+            primary: runtimeProgressText,
+            secondary: runtimeSecondaryProgressText
+        ) {
+            if phase == .downloading, !canSkip {
+                BorderlessButton("Cancel Runtime Download", systemImage: "xmark") {
+                    model.cancelRuntimeDownload()
                 }
+                .controlSize(.small)
             }
         }
-    }
-
-    private var runtimeSkipProgress: some View {
-        inlineProgressText(primary: runtimeProgressText)
-            .overlay(alignment: .bottom) {
-                Button {
-                    model.skipRuntimeUpdateCheck()
-                } label: {
+        .overlay(alignment: .bottom) {
+            if phase == .checking || canSkip {
+                BorderlessButton(
+                    title: "Skip Runtime and Google Play Update Checks",
+                    action: { model.skipRuntimeUpdateCheck() }
+                ) {
                     Label("Skip", systemImage: "forward.end")
                         .labelStyle(.titleAndIcon)
                 }
-                .buttonStyle(.borderless)
                 .controlSize(.small)
-                .help("Skip Runtime and Google Play Update Checks")
-                .disabled(!model.canSkipRuntimeUpdateCheck)
-                .opacity(model.canSkipRuntimeUpdateCheck ? 1 : 0)
-                .accessibilityHidden(!model.canSkipRuntimeUpdateCheck)
-                .offset(y: 14)
+                .disabled(!canSkip)
+                .opacity(canSkip ? 1 : 0)
+                .accessibilityHidden(!canSkip)
             }
-    }
-
-    private var runtimeCancelableProgressText: some View {
-        HStack(spacing: 8) {
-            progressText(primary: runtimeProgressText, secondary: runtimeSecondaryProgressText)
-            runtimeCancelButton
         }
     }
 
-    private var runtimeCancelableInlineProgress: some View {
-        HStack(spacing: 8) {
-            inlineProgressText(primary: runtimeProgressText, secondary: runtimeSecondaryProgressText)
-            runtimeCancelButton
-        }
-    }
-
-    private var runtimeCancelButton: some View {
-        Button {
-            model.cancelRuntimeDownload()
-        } label: {
-            Image(systemName: "xmark")
-        }
-        .buttonStyle(.borderless)
-        .controlSize(.small)
-        .help("Cancel Runtime Download")
-    }
-
-    private func inlineProgressText(primary: String, secondary: String? = nil, height: CGFloat = 31) -> some View {
-        HStack(spacing: 8) {
-            ProgressView()
-                .controlSize(.small)
-            compactProgressText(primary: primary, secondary: secondary)
-        }
-        .frame(height: height)
-        .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private func compactProgressText(primary: String, secondary: String?) -> some View {
-        if let secondary {
-            VStack(alignment: .leading, spacing: 1) {
-                progressLine(primary, font: .caption, style: .secondary)
-                progressLine(secondary, font: .caption2, style: .tertiary)
+    private func progressBar<Accessory: View>(
+        value: Double? = nil,
+        primary: String,
+        secondary: String? = nil,
+        @ViewBuilder accessory: () -> Accessory = { EmptyView() }
+    ) -> some View {
+        VStack(spacing: 6) {
+            ProgressView(value: value)
+            HStack(spacing: 8) {
+                progressText(primary: primary, secondary: secondary)
+                accessory()
             }
-        } else {
-            progressLine(primary, font: .caption, style: .secondary)
         }
     }
 

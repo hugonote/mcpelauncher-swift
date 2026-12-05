@@ -6,30 +6,18 @@ extension ContentView {
         HStack(spacing: 8) {
             Spacer()
 
-            Button {
+            BorderlessButton("Import Minecraft Content", systemImage: "arrow.down.app.dashed") {
                 presentContentImportPanel()
-            } label: {
-                Image(systemName: "arrow.down.app.dashed")
             }
-            .buttonStyle(.borderless)
-            .help("Import Minecraft Content")
             .disabled(model.isImportingContent)
 
-            Button {
+            BorderlessButton("Open Data Folder", systemImage: "folder") {
                 NSWorkspace.shared.open(model.dataFolderURL)
-            } label: {
-                Image(systemName: "folder")
             }
-            .buttonStyle(.borderless)
-            .help("Open Data Folder")
 
-            Button {
+            BorderlessButton("Settings", systemImage: "gearshape") {
                 openSettings()
-            } label: {
-                Image(systemName: "gearshape")
             }
-            .buttonStyle(.borderless)
-            .help("Settings")
         }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity)

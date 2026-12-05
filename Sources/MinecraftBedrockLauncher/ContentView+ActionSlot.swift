@@ -71,7 +71,7 @@ extension ContentView {
         .buttonBorderShape(.circle)
         .controlSize(.large)
         .fixedSize()
-        .help("Play Installed Version")
+        .labeledHelp("Play Installed Version")
         .disabled(isDisabled)
     }
 

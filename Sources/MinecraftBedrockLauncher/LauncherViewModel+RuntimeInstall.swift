@@ -49,8 +49,8 @@ extension LauncherViewModel {
         }
         isLoadingRuntimeReleases = true
         defer { isLoadingRuntimeReleases = false }
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
-        guard let releases = try? await RuntimeInstallCoordinator(manager: manager).availableReleases() else {
+        let manager = runtimeManager
+        guard let releases = try? await manager.availableReleases() else {
             return
         }
         availableRuntimeReleases = releases
@@ -209,7 +209,7 @@ extension LauncherViewModel {
             if allowsSkip {
                 canSkipRuntimeUpdateCheck = false
             }
-            let metadata = try await coordinator.install(release, progress: runtimeDownloadProgress)
+            let metadata = try await manager.install(release, progress: runtimeDownloadProgress)
             guard activeRuntimeUpdateID == updateID, !Task.isCancelled else {
                 return
             }

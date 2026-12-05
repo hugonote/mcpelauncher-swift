@@ -76,18 +76,21 @@ extension LauncherViewModel {
             }
             let clientWrapperExecutableURL = clientWrapperExecutableURL()
             let clientWrapperIconURL = clientWrapperIconURL()
-            try await LaunchCoordinator(launcher: launcher).launchDetached(
-                runtimePath: runtimePath,
-                version: selectedVersion,
-                compatibilityPatchPath: patchPath,
-                dataPath: dataPath,
-                cachePath: cachePath,
-                credentialsHelperDirectory: credentialsHelperDirectory,
-                googleCredential: googleCredential,
-                logURL: logURL,
-                clientWrapperExecutableURL: clientWrapperExecutableURL,
-                clientWrapperIconURL: clientWrapperIconURL
-            )
+            try await runOffMain {
+                try launcher.launchDetached(
+                    runtimePath: runtimePath,
+                    version: selectedVersion,
+                    compatibilityPatchPath: patchPath,
+                    modDirectories: modDirectories,
+                    dataPath: dataPath,
+                    credentialsHelperDirectory: credentialsHelperDirectory,
+                    googleCredential: googleCredential,
+                    logURL: logURL,
+                    clientWrapperExecutableURL: clientWrapperExecutableURL,
+                    clientWrapperIconURL: clientWrapperIconURL
+                )
+            }
+            LauncherPreferences.lastLaunchedMinecraftVersionCode = selectedVersion.versionCode
             NSApplication.shared.setActivationPolicy(.accessory)
             NSApplication.shared.terminate(nil)
             errorText = nil

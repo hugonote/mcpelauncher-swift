@@ -45,7 +45,7 @@ public struct ContentPackCompatibilityWarning: Equatable, Sendable {
 public struct ContentPackImporter: @unchecked Sendable {
     private let fileManager: FileManager
     private let processRunner: ProcessRunning
-    private let dittoURL: URL
+    private static let usableUnzipStatuses: Set<Int32> = [0, 1, 11]
 
     public init(
         fileManager: FileManager = .default,
@@ -157,8 +157,10 @@ public struct ContentPackImporter: @unchecked Sendable {
                 + ContentFileType.allCases.map { "*.\($0.rawValue)" }
                 + ["-x", "__MACOSX/*", "-d", extractURL.path]
         )
-        guard result.status == 0 else {
-            throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)
+        if manifestsOnly.map({ Self.usableUnzipStatuses.contains($0.status) }) != true {
+            if let failure = try processRunner.runDitto(["-x", "-k", fileURL.path, extractURL.path]) {
+                throw LauncherError.contentPackImportFailed(fileURL, reason: Self.unpackFailureReason, toolOutput: failure)
+            }
         }
 
         switch fileType {

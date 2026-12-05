@@ -101,30 +101,3 @@ public enum KeychainError: Error, LocalizedError, Equatable {
         }
     }
 }
-
-public final class InMemoryCredentialStore: CredentialStore, @unchecked Sendable {
-    private let lock = NSLock()
-    private var credential: GoogleCredential?
-
-    public init(credential: GoogleCredential? = nil) {
-        self.credential = credential
-    }
-
-    public func loadCredential() throws -> GoogleCredential? {
-        lock.lock()
-        defer { lock.unlock() }
-        return credential
-    }
-
-    public func saveCredential(_ credential: GoogleCredential) throws {
-        lock.lock()
-        defer { lock.unlock() }
-        self.credential = credential
-    }
-
-    public func clearCredential() throws {
-        lock.lock()
-        defer { lock.unlock() }
-        credential = nil
-    }
-}

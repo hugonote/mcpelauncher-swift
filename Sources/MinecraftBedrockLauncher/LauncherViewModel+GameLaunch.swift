@@ -2,12 +2,8 @@ import AppKit
 import Foundation
 import MinecraftBedrockLauncherCore
 
-struct PendingGameLaunch {
-    var captureLog: Bool
-}
-
 extension LauncherViewModel {
-    func playSelected(captureLog: Bool = false, allowsRunningGame: Bool = false) async {
+    func playSelected(captureLog: Bool = false) async {
         guard validateLauncherBundle(), !isGameLaunchBlocked else {
             return
         }
@@ -33,11 +29,6 @@ extension LauncherViewModel {
                 } else {
                     try? reloadInstalledVersions()
                 }
-                return
-            }
-            if !allowsRunningGame, isMinecraftAlreadyRunning {
-                pendingRunningGameLaunch = PendingGameLaunch(captureLog: captureLog)
-                isShowingRunningGameWarning = true
                 return
             }
             isLaunchingGame = true
@@ -92,7 +83,6 @@ extension LauncherViewModel {
             LauncherPreferences.lastLaunchedMinecraftVersionCode = selectedVersion.versionCode
             NSApplication.shared.setActivationPolicy(.accessory)
             NSApplication.shared.terminate(nil)
-            errorText = nil
         } catch {
             isLaunchingGame = false
             downloadState = DownloadState(versionName: selectedVersion?.versionName, phase: .failed, error: error.localizedDescription)

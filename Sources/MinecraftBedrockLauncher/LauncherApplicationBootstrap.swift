@@ -5,6 +5,21 @@ import SwiftUI
 @MainActor
 enum LauncherApplicationBootstrap {
     static func run() {
+        if let game = NSRunningApplication.runningApplications(
+            withBundleIdentifier: RuntimeLauncher.clientBundleIdentifier
+        ).first {
+            runWithoutWindow { urls in
+                if !urls.isEmpty {
+                    presentStartupAlert(
+                        title: "Could Not Import Minecraft Content",
+                        message: "Minecraft is running. Quit Minecraft, then open the file again."
+                    )
+                }
+                game.activate()
+            }
+            return
+        }
+
         let instanceCoordinator = LauncherInstanceCoordinator()
 
         switch instanceCoordinator.role {
@@ -12,41 +27,50 @@ enum LauncherApplicationBootstrap {
             LauncherPrimaryInstanceContext.coordinator = instanceCoordinator
             MinecraftBedrockLauncherApp.main()
         case .secondary:
-            let application = NSApplication.shared
-            let delegate = SecondaryInstanceApplicationDelegate(
-                instanceCoordinator: instanceCoordinator
-            )
-            application.delegate = delegate
-            application.setActivationPolicy(.prohibited)
-            application.run()
-            withExtendedLifetime(delegate) {}
+            runWithoutWindow { urls in
+                if !(await instanceCoordinator.forward(urls)) {
+                    presentStartupAlert(
+                        title: urls.isEmpty
+                            ? "Could Not Activate Minecraft Bedrock Launcher"
+                            : "Could Not Send Minecraft Content to the Running Launcher",
+                        message: "The running launcher did not acknowledge the request. Quit it and try again."
+                    )
+                }
+            }
         case .failed(let message):
-            instanceCoordinator.shutdown()
-            presentStartupFailure(message)
+            presentStartupAlert(title: "Could Not Start Minecraft Bedrock Launcher", message: message)
         }
     }
 
-    private static func presentStartupFailure(_ message: String) {
+    private static func runWithoutWindow(handlingOpenRequest handler: @escaping @MainActor ([URL]) async -> Void) {
+        let application = NSApplication.shared
+        let delegate = OpenRequestApplicationDelegate(handler: handler)
+        application.delegate = delegate
+        application.setActivationPolicy(.prohibited)
+        application.run()
+        withExtendedLifetime(delegate) {}
+    }
+
+    private static func presentStartupAlert(title: String, message: String) {
         let application = NSApplication.shared
         application.setActivationPolicy(.accessory)
         application.activate(ignoringOtherApps: true)
 
         let alert = NSAlert()
-        alert.alertStyle = .critical
-        alert.messageText = "Could not start Minecraft Bedrock Launcher"
+        alert.messageText = title
         alert.informativeText = message
         alert.runModal()
     }
 }
 
 @MainActor
-private final class SecondaryInstanceApplicationDelegate: NSObject, NSApplicationDelegate {
-    private let instanceCoordinator: LauncherInstanceCoordinator
+private final class OpenRequestApplicationDelegate: NSObject, NSApplicationDelegate {
+    private let handler: @MainActor ([URL]) async -> Void
     private var activationFallbackTask: Task<Void, Never>?
     private var receivedOpenURLs = false
 
-    init(instanceCoordinator: LauncherInstanceCoordinator) {
-        self.instanceCoordinator = instanceCoordinator
+    init(handler: @escaping @MainActor ([URL]) async -> Void) {
+        self.handler = handler
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -54,24 +78,17 @@ private final class SecondaryInstanceApplicationDelegate: NSObject, NSApplicatio
     }
 
     func application(_ sender: NSApplication, open urls: [URL]) {
-        forwardToPrimary(urls)
+        handle(urls)
     }
 
-    func applicationWillTerminate(_ notification: Notification) {
-        activationFallbackTask?.cancel()
-        instanceCoordinator.shutdown()
-    }
-
-    private func forwardToPrimary(_ urls: [URL]) {
+    private func handle(_ urls: [URL]) {
         receivedOpenURLs = receivedOpenURLs || !urls.isEmpty
         activationFallbackTask?.cancel()
         Task { @MainActor [weak self] in
             guard let self else {
                 return
             }
-            if !(await instanceCoordinator.forward(urls)) {
-                presentForwardingFailure(urls: urls)
-            }
+            await handler(urls)
             NSApp.terminate(nil)
         }
     }
@@ -84,20 +101,7 @@ private final class SecondaryInstanceApplicationDelegate: NSObject, NSApplicatio
                 return
             }
             activationFallbackTask = nil
-            forwardToPrimary([])
+            handle([])
         }
-    }
-
-    private func presentForwardingFailure(urls: [URL]) {
-        NSApp.setActivationPolicy(.accessory)
-        NSApp.activate(ignoringOtherApps: true)
-
-        let alert = NSAlert()
-        alert.alertStyle = .critical
-        alert.messageText = urls.isEmpty
-            ? "Could not activate Minecraft Bedrock Launcher"
-            : "Could not send Minecraft content to the running launcher"
-        alert.informativeText = "The running launcher did not acknowledge the request. Quit it and try again."
-        alert.runModal()
     }
 }

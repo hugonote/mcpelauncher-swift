@@ -47,7 +47,6 @@ final class LauncherViewModel: ObservableObject {
     @Published var isCheckingLauncherUpdates = false
     @Published var showingLogin = false
     @Published var showingSignOutConfirmation = false
-    @Published var isShowingRunningGameWarning = false
     @Published var canSkipRuntimeUpdateCheck = false
     @Published var isDeletingRuntime = false
     @Published var isDeletingGame = false
@@ -166,7 +165,6 @@ final class LauncherViewModel: ObservableObject {
     var activeDownloadTask: Task<Bool, Never>?
     var activeDownloadID: UUID?
     var activeDownloadOutputURL: URL?
-    var pendingRunningGameLaunch: PendingGameLaunch?
     var activeContentImportURLs: [URL] = []
     var securityScopedContentImportURLs: [URL] = []
     var pendingContentImportURLs: [URL] = []

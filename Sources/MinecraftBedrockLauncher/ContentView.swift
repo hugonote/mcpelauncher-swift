@@ -86,24 +86,6 @@ struct ContentView: View {
         } message: {
             Text(contentImportResultMessage)
         }
-        .background {
-            Color.clear
-                .alert("Minecraft is already running.", isPresented: $model.isShowingRunningGameWarning) {
-                    Button("Cancel", role: .cancel) {
-                        model.cancelRunningGameWarning()
-                    }
-                    Button("Launch Anyway", role: .destructive) {
-                        Task { await model.launchAnywayAfterRunningGameWarning() }
-                    }
-                } message: {
-                    Text("""
-                    Launching another copy will use the same worlds, settings, and cache. This can corrupt saved data or leave Minecraft in an inconsistent state.
-
-                    Continue only if you know why you need another copy.
-                    """)
-                }
-                .dialogSeverity(.critical)
-        }
         .background(WindowConfigurator(window: $window))
         .background(
             QuickLaunchOptionMonitor(isActive: model.isQuickLaunchActive) {

@@ -14,7 +14,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     @Published private(set) var isInitialStartupComplete = false
 
     func configure(model: LauncherViewModel, instanceCoordinator: LauncherInstanceCoordinator) {
-        precondition(instanceCoordinator.role.isPrimary)
         self.model = model
         self.instanceCoordinator = instanceCoordinator
         instanceCoordinator.setRequestHandler { [weak self] urls in

@@ -11,6 +11,7 @@ extension LauncherViewModel {
             try await runOffMain {
                 try paths.deleteGameFiles()
             }
+            installedVersions = []
             selectedVersion = nil
             latestVersion = nil
             googlePlayLatestVersion = nil
@@ -179,6 +180,15 @@ extension LauncherViewModel {
             }
             latestVersion = downloadable
 
+            let replacedVersion = pinnedMinecraftVersion == nil ? selectedVersion : nil
+            if let existing = installedVersions.first(where: { $0.versionCode == downloadable.versionCode }),
+               registry.isInstalled(existing) {
+                try finishInstall(of: existing, replacing: replacedVersion, isFreshInstall: false)
+                activeDownloadID = nil
+                downloadState = DownloadState(versionName: downloadable.versionName, progress: 1, phase: .installed)
+                return true
+            }
+
             downloadState = DownloadState(
                 versionName: downloadable.versionName,
                 progress: 0.02,
@@ -260,10 +270,8 @@ extension LauncherViewModel {
                 detail: "Preparing first launch",
                 captureLog: false
             )
-            try removeObsoleteMinecraftFiles(keeping: installed)
-            try registry.save([installed])
-            selectedVersion = installed
-            refreshSelectedVersionCompatibility()
+            try registry.add(installed)
+            try finishInstall(of: installed, replacing: replacedVersion, isFreshInstall: true)
             activeDownloadID = nil
             activeDownloadOutputURL = nil
             downloadState = DownloadState(versionName: downloadable.versionName, progress: 1, phase: .installed)
@@ -468,5 +476,8 @@ extension LauncherViewModel {
                 try fileManager.removeItem(at: item)
             }
         }
+        try paths.removeUnregisteredGameFiles(keeping: registry.load().map(\.installPath))
+        installedVersions = try registry.load()
+        useInstalledVersion(installed, regeneratesFirstLaunchToken: !isFreshInstall)
     }
 }

@@ -248,7 +248,7 @@ extension LauncherViewModel {
         try paths.ensureDirectories()
         try paths.removeStaleGameInstallDirectories()
         try syncRuntimeClientPreferencesFromDisk()
-        selectedVersion = try registry.load().first
+        try reloadInstalledVersions()
         refreshSelectedVersionCompatibility()
         refreshInstalledRuntimeState()
     }

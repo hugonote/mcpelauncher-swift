@@ -361,6 +361,7 @@ struct MinecraftBedrockLauncherApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model: LauncherViewModel
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     init() {
         guard let instanceCoordinator = LauncherPrimaryInstanceContext.coordinator else {
@@ -437,6 +438,25 @@ struct MinecraftBedrockLauncherApp: App {
                 Button("Import Minecraft Content…") {
                     ContentImportOpenFileQueue.shared.requestOpenPanel()
                 }
+                .keyboardShortcut("o")
+
+                Divider()
+
+                Button("Versions…") {
+                    openSettings(showing: .versions)
+                }
+
+                Button("Mods…") {
+                    openSettings(showing: .mods)
+                }
+
+                Button("Worlds…") {
+                    openSettings(showing: .worlds)
+                }
+
+                Button("Packs…") {
+                    openSettings(showing: .packs)
+                }
             }
 
             CommandGroup(replacing: .help) {
@@ -449,7 +469,7 @@ struct MinecraftBedrockLauncherApp: App {
         }
 
         Settings {
-            SettingsView(model: model)
+            SettingsRootView(model: model)
         }
 
         Window("About Minecraft Bedrock Launcher", id: "about") {
@@ -458,6 +478,11 @@ struct MinecraftBedrockLauncherApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
+    }
+
+    private func openSettings(showing tab: SettingsTab) {
+        UserDefaults.standard.set(tab.rawValue, forKey: LauncherPreferences.selectedSettingsTabKey)
+        openSettings()
     }
 
     private var canPlayFromGameMenu: Bool {

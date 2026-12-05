@@ -175,6 +175,15 @@ extension LauncherViewModel {
 
     private func downloadableVersionResolution(for latest: LatestVersion) async throws -> DownloadableVersionResolution {
         let metadata = try await ensureCompatibilityPatch()
+        updateSupportedMinecraftVersions(from: metadata)
+        if let pinned = pinnedMinecraftVersion,
+           metadata.supports(versionCode: pinned.versionCode)
+            || LauncherPreferences.allowsUnsupportedMinecraftVersions {
+            return DownloadableVersionResolution(
+                downloadable: pinned,
+                newestSupportedVersion: metadata.newestSupportedVersion
+            )
+        }
         if metadata.supports(versionCode: latest.versionCode)
             || LauncherPreferences.allowsUnsupportedMinecraftVersions {
             return DownloadableVersionResolution(
@@ -210,13 +219,13 @@ extension LauncherViewModel {
     }
 
     func refreshSelectedVersionCompatibility() {
-        guard let selectedVersion else {
-            selectedVersionWarning = nil
-            return
+        let manager = compatibilityPatchManager
+        let metadata = manager.installedMetadata()
+        if let metadata {
+            updateSupportedMinecraftVersions(from: metadata)
         }
-        let manager = CompatibilityPatchManager(paths: paths, processRunner: processRunner)
-        guard let metadata = manager.installedMetadata() else {
-            selectedVersionWarning = nil
+        guard let selectedVersion, let metadata else {
+            isSelectedVersionUnsupported = false
             return
         }
         newestSupportedVersion = metadata.newestSupportedVersion
@@ -285,10 +294,13 @@ extension LauncherViewModel {
         do {
             let metadata = try await ensureCompatibilityPatch()
             newestSupportedVersion = metadata.newestSupportedVersion
+            if let pinned = pinnedMinecraftVersion, !metadata.supports(versionCode: pinned.versionCode) {
+                setPinnedMinecraftVersion(nil)
+            }
             refreshSelectedVersionCompatibility()
             guard let selectedVersion,
                   let supported = metadata.newestSupportedVersion,
-                  selectedVersion.versionCode > supported.versionCode else {
+                  !metadata.supports(versionCode: selectedVersion.versionCode) else {
                 return
             }
             latestVersion = LatestVersion(

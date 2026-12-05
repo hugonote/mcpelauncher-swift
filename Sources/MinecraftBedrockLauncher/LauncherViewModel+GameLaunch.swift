@@ -19,9 +19,9 @@ extension LauncherViewModel {
                 return
             }
             guard registry.isInstalled(selectedVersion) else {
-                let installedVersions = (try? registry.load()) ?? []
-                self.selectedVersion = installedVersions.first
+                installedVersions = (try? registry.load()) ?? []
                 try? registry.save(installedVersions)
+                self.selectedVersion = nil
                 let downloadTask = startDownloadAndInstallLatest()
                 let installed = await withTaskCancellationHandler {
                     await downloadTask.value
@@ -29,7 +29,9 @@ extension LauncherViewModel {
                     downloadTask.cancel()
                 }
                 if installed, !Task.isCancelled {
-                    await playSelected(captureLog: captureLog, allowsRunningGame: allowsRunningGame)
+                    await playSelected(captureLog: captureLog)
+                } else {
+                    try? reloadInstalledVersions()
                 }
                 return
             }
@@ -52,6 +54,12 @@ extension LauncherViewModel {
             let dataPath = paths.minecraftDataURL
             let cachePath = dataPath
             try applyRuntimeClientPreferences(dataPath: dataPath)
+            let isDowngrade = selectedVersion.versionCode < LauncherPreferences.lastLaunchedMinecraftVersionCode
+            if LauncherPreferences.automaticallyBackUpWorlds || isDowngrade {
+                try await backUpChangedWorldsBeforeLaunch(of: selectedVersion)
+            }
+            let modDirectories = ModManager(paths: paths)
+                .enabledModDirectories(minecraftVersionName: selectedVersion.versionName)
             if shouldWarmUpFirstLaunch(dataPath: dataPath) {
                 try await prepareFirstLaunchUntilReady(
                     launcher: launcher,

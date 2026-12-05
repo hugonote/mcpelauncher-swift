@@ -131,14 +131,13 @@ extension ContentView {
             }
 
             VStack(alignment: .leading, spacing: 7) {
-                runtimeVersionInfoRow
+                versionInfoRow("Runtime", runtimeInfoVersionText)
                 versionInfoRow("Compatible", compatibleVersionText)
                 versionInfoRow("Google Play", googlePlayVersionText)
             }
         }
         .padding(12)
         .frame(width: 166)
-        .task { await model.refreshRuntimeReleases() }
     }
 
     private func errorDetailsPopover(_ error: String) -> some View {
@@ -183,83 +182,6 @@ extension ContentView {
         }
         .padding(12)
         .frame(width: 280, height: 180)
-    }
-
-    private var runtimeVersionInfoRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("Runtime")
-                .foregroundStyle(.secondary)
-                .frame(width: 62, alignment: .leading)
-            Menu {
-                runtimeVersionMenuButton(
-                    model.availableRuntimeReleases.first.map { "Latest (\($0.version))" } ?? "Latest",
-                    version: nil
-                )
-                Divider()
-                if model.isLoadingRuntimeReleases {
-                    Button("Loading…") {}
-                        .disabled(true)
-                } else if model.availableRuntimeReleases.count < 2 {
-                    Button("Older versions unavailable") {}
-                        .disabled(true)
-                } else {
-                    ForEach(Array(model.availableRuntimeReleases.dropFirst().prefix(5)), id: \.version) { release in
-                        runtimeVersionMenuButton(release.version, version: release.version)
-                    }
-                }
-            } label: {
-                Text(runtimeInfoVersionText)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .menuStyle(.borderlessButton)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .disabled(model.isRuntimeBusy || model.isDeletingRuntime || model.runtimeOverrideURL() != nil)
-        }
-        .font(.caption)
-    }
-
-    @ViewBuilder
-    private func runtimeVersionMenuButton(_ title: String, version: String?) -> some View {
-        Button {
-            confirmRuntimeVersionChange(to: version)
-        } label: {
-            if LauncherPreferences.runtimeVersion == version {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Text(title)
-            }
-        }
-        .disabled(LauncherPreferences.runtimeVersion == version)
-    }
-
-    private func confirmRuntimeVersionChange(to version: String?) {
-        isShowingVersionInfo = false
-        guard let version else {
-            model.selectRuntimeVersion(nil)
-            return
-        }
-        pendingRuntimeVersion = version
-        isShowingRuntimeVersionWarning = true
-    }
-
-    var runtimeVersionWarning: some View {
-        Color.clear
-            .alert("Compatibility Risk", isPresented: $isShowingRuntimeVersionWarning) {
-                Button("Cancel", role: .cancel) {
-                    pendingRuntimeVersion = nil
-                }
-                Button("Download Anyway", role: .destructive) {
-                    if let version = pendingRuntimeVersion {
-                        model.selectRuntimeVersion(version)
-                    }
-                    pendingRuntimeVersion = nil
-                }
-            } message: {
-                Text("Older runtime versions may be incompatible with the installed Minecraft version.")
-            }
-            .dialogSeverity(.critical)
     }
 
     private func versionInfoRow(_ title: String, _ value: String) -> some View {

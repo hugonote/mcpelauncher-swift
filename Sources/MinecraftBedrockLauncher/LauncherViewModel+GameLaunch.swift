@@ -98,20 +98,21 @@ extension LauncherViewModel {
         }
     }
 
-    func cancelRunningGameWarning() {
-        pendingRunningGameLaunch = nil
-        isShowingRunningGameWarning = false
-    }
-
-    func launchAnywayAfterRunningGameWarning() async {
-        let pendingLaunch = pendingRunningGameLaunch ?? PendingGameLaunch(captureLog: false)
-        pendingRunningGameLaunch = nil
-        isShowingRunningGameWarning = false
-        await playSelected(captureLog: pendingLaunch.captureLog, allowsRunningGame: true)
-    }
-
-    private var isMinecraftAlreadyRunning: Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: RuntimeLauncher.clientBundleIdentifier).isEmpty
+    private func backUpChangedWorldsBeforeLaunch(of version: InstalledVersion) async throws {
+        let previousState = downloadState
+        downloadState = DownloadState(
+            versionName: version.versionName,
+            progress: 0.98,
+            phase: .preparingFirstLaunch,
+            detail: "Backing up worlds"
+        )
+        isBackingUpWorlds = true
+        defer { isBackingUpWorlds = false }
+        let manager = WorldBackupManager(paths: paths)
+        _ = try await runOffMain {
+            try manager.backUpChangedWorlds()
+        }
+        downloadState = previousState
     }
 
     func prepareFirstLaunchUntilReady(

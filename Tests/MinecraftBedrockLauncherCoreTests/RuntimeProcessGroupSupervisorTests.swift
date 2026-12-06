@@ -8,12 +8,7 @@ final class RuntimeProcessGroupSupervisorTests: XCTestCase {
             processIdentifiers: [[70, 71, 72]],
             processExitResults: [false, true]
         )
-        let supervisor = RuntimeProcessGroupSupervisor(
-            system: system,
-            runtimeChildCheckInterval: 2,
-            shutdownGracePeriod: 5,
-            terminationGracePeriod: 3
-        )
+        let supervisor = RuntimeProcessGroupSupervisor(system: system)
 
         supervisor.supervise(
             runtimeProcessID: 70,
@@ -23,7 +18,7 @@ final class RuntimeProcessGroupSupervisorTests: XCTestCase {
 
         XCTAssertEqual(system.waitedProcessIdentifiers, [70, 70])
         XCTAssertEqual(system.waitTimeouts, [2, 2])
-        XCTAssertEqual(system.sleepIntervals, [5])
+        XCTAssertEqual(system.sleepIntervals, [1])
         XCTAssertEqual(system.signals, [
             Signal(processID: 71, value: SIGKILL),
             Signal(processID: 72, value: SIGKILL)
@@ -35,11 +30,7 @@ final class RuntimeProcessGroupSupervisorTests: XCTestCase {
             processIdentifiers: [],
             processGroupSignalResults: [true, true]
         )
-        let supervisor = RuntimeProcessGroupSupervisor(
-            system: system,
-            shutdownGracePeriod: 5,
-            terminationGracePeriod: 3
-        )
+        let supervisor = RuntimeProcessGroupSupervisor(system: system)
 
         supervisor.supervise(
             runtimeProcessID: 70,
@@ -48,7 +39,7 @@ final class RuntimeProcessGroupSupervisorTests: XCTestCase {
         )
 
         XCTAssertEqual(system.waitedProcessIdentifiers, [70])
-        XCTAssertEqual(system.sleepIntervals, [5, 3])
+        XCTAssertEqual(system.sleepIntervals, [1, 3])
         XCTAssertEqual(system.processGroupSignals, [
             GroupSignal(processGroupID: 70, value: SIGTERM),
             GroupSignal(processGroupID: 70, value: SIGKILL)

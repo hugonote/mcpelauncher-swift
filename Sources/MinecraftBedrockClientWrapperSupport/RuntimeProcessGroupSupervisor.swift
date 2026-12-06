@@ -11,24 +11,16 @@ protocol RuntimeProcessGroupSupervisionSystem {
 
 public struct RuntimeProcessGroupSupervisor {
     private let system: any RuntimeProcessGroupSupervisionSystem
-    private let runtimeChildCheckInterval: TimeInterval
-    private let shutdownGracePeriod: TimeInterval
-    private let terminationGracePeriod: TimeInterval
+    private let runtimeChildCheckInterval: TimeInterval = 2
+    private let shutdownGracePeriod: TimeInterval = 1
+    private let terminationGracePeriod: TimeInterval = 3
 
     public init() {
         self.init(system: DarwinRuntimeProcessGroupSupervisionSystem())
     }
 
-    init(
-        system: any RuntimeProcessGroupSupervisionSystem,
-        runtimeChildCheckInterval: TimeInterval = 2,
-        shutdownGracePeriod: TimeInterval = 1,
-        terminationGracePeriod: TimeInterval = 3
-    ) {
+    init(system: any RuntimeProcessGroupSupervisionSystem) {
         self.system = system
-        self.runtimeChildCheckInterval = runtimeChildCheckInterval
-        self.shutdownGracePeriod = shutdownGracePeriod
-        self.terminationGracePeriod = terminationGracePeriod
     }
 
     public func supervise(

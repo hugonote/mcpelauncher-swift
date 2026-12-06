@@ -175,7 +175,7 @@ public struct ContentPackImporter: Sendable {
         case .pack, .addon:
             break
         }
-        let packRoots = try findPackRoots(in: extractURL)
+        let packRoots = findPackRoots(in: extractURL)
         guard !packRoots.isEmpty else {
             let nested = nestedContentFiles(in: extractURL)
             guard !nested.isEmpty else {
@@ -199,7 +199,7 @@ public struct ContentPackImporter: Sendable {
         installedVersion: InstalledVersion?,
         missingManifestReason: String
     ) throws -> [ContentPackImportResult] {
-        let packRoots = try findPackRoots(in: extractURL)
+        let packRoots = findPackRoots(in: extractURL)
         guard !packRoots.isEmpty else {
             let nested = nestedContentFiles(in: extractURL)
             guard !nested.isEmpty else {
@@ -228,7 +228,8 @@ public struct ContentPackImporter: Sendable {
             preferredName: manifest.header.name,
             uuid: manifest.header.uuid
         )
-        try copyDirectoryReplacingExisting(from: rootURL, to: destinationURL)
+        try fileManager.removeItemIfPresent(at: destinationURL)
+        try fileManager.moveItem(at: rootURL, to: destinationURL)
         return ContentPackImportResult(
             kind: kind.resultKind,
             name: manifest.header.name,

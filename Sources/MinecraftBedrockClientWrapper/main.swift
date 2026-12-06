@@ -155,23 +155,14 @@ private func startOutputFilterHelper(outputLogPath: String) throws -> Int32 {
 
 private func redirectOutputToFilter(outputLogPath: String) throws {
     let writeDescriptor = try startOutputFilterHelper(outputLogPath: outputLogPath)
-    guard dup2(writeDescriptor, STDOUT_FILENO) >= 0 else {
-        close(writeDescriptor)
+    defer { close(writeDescriptor) }
+    for (descriptor, name) in [(STDOUT_FILENO, "stdout"), (STDERR_FILENO, "stderr")] where dup2(writeDescriptor, descriptor) < 0 {
         throw NSError(
             domain: NSPOSIXErrorDomain,
             code: Int(errno),
-            userInfo: [NSLocalizedDescriptionKey: "could not redirect stdout to output filter: \(String(cString: strerror(errno)))"]
+            userInfo: [NSLocalizedDescriptionKey: "could not redirect \(name) to output filter: \(String(cString: strerror(errno)))"]
         )
     }
-    guard dup2(writeDescriptor, STDERR_FILENO) >= 0 else {
-        close(writeDescriptor)
-        throw NSError(
-            domain: NSPOSIXErrorDomain,
-            code: Int(errno),
-            userInfo: [NSLocalizedDescriptionKey: "could not redirect stderr to output filter: \(String(cString: strerror(errno)))"]
-        )
-    }
-    close(writeDescriptor)
 }
 
 let wrapperArguments = Array(CommandLine.arguments.dropFirst())

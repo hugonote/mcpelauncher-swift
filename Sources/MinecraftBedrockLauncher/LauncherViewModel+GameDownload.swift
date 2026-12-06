@@ -243,7 +243,6 @@ extension LauncherViewModel {
             }
             let credentialsHelperDirectory = credentialsHelperURL().deletingLastPathComponent()
             let dataPath = paths.minecraftDataURL
-            let cachePath = dataPath
             try applyRuntimeClientPreferences(dataPath: dataPath)
             try? FileManager.default.removeItem(at: firstLaunchTokenURL(dataPath: dataPath))
             try await prepareFirstLaunchUntilReady(
@@ -252,7 +251,6 @@ extension LauncherViewModel {
                 version: installed,
                 patchPath: patchPath,
                 dataPath: dataPath,
-                cachePath: cachePath,
                 credentialsHelperDirectory: credentialsHelperDirectory,
                 googleCredential: credential,
                 captureLog: false

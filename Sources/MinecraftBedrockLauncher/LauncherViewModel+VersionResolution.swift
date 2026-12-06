@@ -138,7 +138,7 @@ extension LauncherViewModel {
             usedSupportedFallback = true
         }
         if selectedVersion == nil {
-            try await checkDownloadAccess(for: latest, credential: credential)
+            try await googlePlayClient.checkDownloadAccess(versionCode: latest.versionCode, credential: credential)
         }
         let downloadableResolution = try await downloadableVersionResolution(for: latest)
         return MinecraftVersionResolution(

@@ -41,7 +41,6 @@ extension LauncherViewModel {
             let googleCredential = try loadStoredCredentialIfNeeded()
             let logURL = captureLog ? logURL(named: "launch-\(selectedVersion.versionName)") : nil
             let dataPath = paths.minecraftDataURL
-            let cachePath = dataPath
             try applyRuntimeClientPreferences(dataPath: dataPath)
             let isDowngrade = selectedVersion.versionCode < LauncherPreferences.lastLaunchedMinecraftVersionCode
             if LauncherPreferences.automaticallyBackUpWorlds || isDowngrade {
@@ -56,7 +55,6 @@ extension LauncherViewModel {
                     version: selectedVersion,
                     patchPath: patchPath,
                     dataPath: dataPath,
-                    cachePath: cachePath,
                     credentialsHelperDirectory: credentialsHelperDirectory,
                     googleCredential: googleCredential,
                     captureLog: captureLog
@@ -111,7 +109,6 @@ extension LauncherViewModel {
         version: InstalledVersion,
         patchPath: URL,
         dataPath: URL,
-        cachePath: URL,
         credentialsHelperDirectory: URL,
         googleCredential: GoogleCredential?,
         captureLog: Bool
@@ -135,7 +132,6 @@ extension LauncherViewModel {
                     version: version,
                     compatibilityPatchPath: patchPath,
                     dataPath: dataPath,
-                    cachePath: cachePath,
                     credentialsHelperDirectory: credentialsHelperDirectory,
                     googleCredential: googleCredential,
                     logURL: warmUpLogURL

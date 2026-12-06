@@ -22,7 +22,7 @@ extension LauncherViewModel {
         if forQuickLaunch {
             beginQuickLaunch()
         }
-        await loadStoredCredential()
+        loadStoredCredential()
         if forQuickLaunch && canStartQuickLaunch {
             startQuickLaunchSession()
         } else {

@@ -54,7 +54,8 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "GoogleCredentialsHelper"
+            name: "GoogleCredentialsHelper",
+            dependencies: ["MinecraftBedrockClientWrapperSupport"]
         ),
         .executableTarget(
             name: "MinecraftBedrockWebView"

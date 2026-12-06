@@ -1,4 +1,5 @@
 import Foundation
+import MinecraftBedrockClientWrapperSupport
 
 private struct Credential: Decodable {
     let email: String
@@ -18,8 +19,7 @@ guard arguments.contains("--request-google-credentials") else {
 
 do {
     let environment = ProcessInfo.processInfo.environment
-    if let path = environment["MCPELAUNCHER_GOOGLE_CREDENTIAL_FILE"], !path.isEmpty {
-        let fileURL = URL(fileURLWithPath: path)
+    if let path = environment[RuntimeClientWrapperEnvironment.googleCredentialFileKey], !path.isEmpty {
         let credential: Credential
         do {
             defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }

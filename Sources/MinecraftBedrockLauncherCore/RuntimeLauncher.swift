@@ -28,7 +28,6 @@ public struct RuntimeLauncher: Sendable {
         compatibilityPatchPath: URL? = nil,
         modDirectories: [URL] = [],
         dataPath: URL? = nil,
-        cachePath: URL? = nil,
         credentialsHelperDirectory: URL? = nil,
         googleCredential: GoogleCredential? = nil,
         logURL: URL? = nil,
@@ -41,7 +40,6 @@ public struct RuntimeLauncher: Sendable {
             compatibilityPatchPath: compatibilityPatchPath,
             modDirectories: modDirectories,
             dataPath: dataPath,
-            cachePath: cachePath,
             credentialsHelperDirectory: credentialsHelperDirectory,
             googleCredential: googleCredential
         )
@@ -81,12 +79,7 @@ public struct RuntimeLauncher: Sendable {
 
         let outputHandle = try writeDetachedLaunchLog(command, logURL: logURL)
 
-        let process = Process()
-        process.executableURL = command.executableURL
-        process.arguments = command.arguments
-        process.currentDirectoryURL = command.currentDirectoryURL
-        process.environment = command.environment
-        process.standardInput = FileHandle.nullDevice
+        let process = command.makeProcess()
         process.standardOutput = outputHandle ?? FileHandle.nullDevice
         process.standardError = outputHandle ?? FileHandle.nullDevice
         do {
@@ -103,7 +96,6 @@ public struct RuntimeLauncher: Sendable {
         version: InstalledVersion,
         compatibilityPatchPath: URL,
         dataPath: URL,
-        cachePath: URL,
         credentialsHelperDirectory: URL,
         googleCredential: GoogleCredential? = nil,
         logURL: URL? = nil
@@ -113,7 +105,6 @@ public struct RuntimeLauncher: Sendable {
             version: version,
             compatibilityPatchPath: compatibilityPatchPath,
             dataPath: dataPath,
-            cachePath: cachePath,
             credentialsHelperDirectory: credentialsHelperDirectory,
             googleCredential: googleCredential
         )
@@ -122,12 +113,7 @@ public struct RuntimeLauncher: Sendable {
         }
         command.arguments += ["-ww", "1", "-wh", "1"]
 
-        let process = Process()
-        process.executableURL = command.executableURL
-        process.arguments = command.arguments
-        process.currentDirectoryURL = command.currentDirectoryURL
-        process.environment = command.environment
-        process.standardInput = FileHandle.nullDevice
+        let process = command.makeProcess()
 
         let output = Pipe()
         process.standardOutput = output
@@ -253,7 +239,6 @@ public struct RuntimeLauncher: Sendable {
         compatibilityPatchPath: URL?,
         modDirectories: [URL] = [],
         dataPath: URL?,
-        cachePath: URL?,
         credentialsHelperDirectory: URL?,
         googleCredential: GoogleCredential?
     ) throws -> LaunchCommand {
@@ -489,16 +474,16 @@ private struct LaunchCommand {
     var currentDirectoryURL: URL
     var environment: [String: String]
     var credentialFileURL: URL?
-}
 
-private struct ClientAppBundle {
-    var appURL: URL
-}
-
-enum RuntimeClientWrapperEnvironment {
-    static let executableKey = "MCPELAUNCHER_CLIENT_EXECUTABLE"
-    static let workingDirectoryKey = "MCPELAUNCHER_CLIENT_WORKING_DIRECTORY"
-    static let outputLogKey = "MCPELAUNCHER_CLIENT_OUTPUT_LOG"
+    func makeProcess() -> Process {
+        let process = Process()
+        process.executableURL = executableURL
+        process.arguments = arguments
+        process.currentDirectoryURL = currentDirectoryURL
+        process.environment = environment
+        process.standardInput = FileHandle.nullDevice
+        return process
+    }
 }
 
 private final class RuntimeWarmUpOutputTail: @unchecked Sendable {

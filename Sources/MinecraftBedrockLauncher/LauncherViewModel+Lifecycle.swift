@@ -7,8 +7,8 @@ extension LauncherViewModel {
             return
         }
         didStart = true
-        await load(startsAutomaticRuntimeUpdate: false)
-        await loadStoredCredential()
+        load()
+        loadStoredCredential()
     }
 
     func validateLauncherBundle() -> Bool {

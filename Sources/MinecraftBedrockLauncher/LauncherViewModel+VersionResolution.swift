@@ -28,9 +28,8 @@ extension LauncherViewModel {
             finishGameUpdateCheck(checkID)
         }
         do {
-            errorText = nil
             isBlockingNetworkUnavailable = false
-            updateWarningText = nil
+            clearMessages()
             guard let credential = try loadStoredCredentialIfNeeded() else {
                 throw LauncherError.missingCredential
             }

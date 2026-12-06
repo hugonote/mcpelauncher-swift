@@ -8,9 +8,8 @@ extension LauncherViewModel {
             return
         }
         do {
-            errorText = nil
             isBlockingNetworkUnavailable = false
-            updateWarningText = nil
+            clearMessages()
             guard let selectedVersion else {
                 return
             }

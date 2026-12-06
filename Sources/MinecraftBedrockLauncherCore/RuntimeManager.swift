@@ -177,12 +177,6 @@ public struct RuntimeManager: Sendable {
 
     func copyRuntimeFromAppBundle(_ appURL: URL, to destinationURL: URL) throws {
         let contentsURL = appURL.appendingPathComponent("Contents", isDirectory: true)
-        let embeddedRuntimeURL = contentsURL.appendingPathComponent("Resources/Minecraft Bedrock", isDirectory: true)
-        if hasRuntime(at: embeddedRuntimeURL) {
-            try copyRuntimeContents(from: embeddedRuntimeURL, to: destinationURL)
-            return
-        }
-
         let armClientURL = contentsURL.appendingPathComponent(
             "MacOS/mcpelauncher-client-arm64-v8a",
             isDirectory: false
@@ -266,10 +260,6 @@ public struct RuntimeManager: Sendable {
         }
     }
 
-    private func hasRuntime(at url: URL) -> Bool {
-        (try? RuntimeLauncher(fileManager: fileManager, processRunner: processRunner).runtimeExecutable(in: url)) != nil
-    }
-
     private func canReuseInstalledRuntime(for release: RuntimeRelease) -> Bool {
         hasInstalledRuntime()
             && installedMetadata()?.version == release.version
@@ -280,9 +270,7 @@ public struct RuntimeManager: Sendable {
     private func hasLauncherDataFiles(at runtimeURL: URL) -> Bool {
         let roots = [
             "share/mcpelauncher",
-            "Resources/mcpelauncher",
-            "Resources/Minecraft Bedrock/mcpelauncher-client",
-            "mcpelauncher-client"
+            "Resources/mcpelauncher"
         ]
         let requiredLibraries = [
             "lib/arm64-v8a/libc.so",
@@ -297,25 +285,9 @@ public struct RuntimeManager: Sendable {
     }
 
     func hasGraphicsFrameworks(at runtimeURL: URL) -> Bool {
-        let legacyRoot = runtimeURL.appendingPathComponent("Frameworks", isDirectory: true)
-        if fileManager.fileExists(atPath: legacyRoot.appendingPathComponent("libEGL.dylib").path),
-           fileManager.fileExists(atPath: legacyRoot.appendingPathComponent("libGLESv2.dylib").path) {
-            return true
-        }
-        let roots = [
-            runtimeURL.appendingPathComponent("Frameworks/mvk-angle", isDirectory: true),
-            runtimeURL.appendingPathComponent("Resources/Minecraft Bedrock/Frameworks/mvk-angle", isDirectory: true)
-        ]
-        return roots.contains { root in
-            fileManager.fileExists(atPath: root.appendingPathComponent("libEGL.dylib", isDirectory: false).path)
-                && fileManager.fileExists(atPath: root.appendingPathComponent("libGLESv2.dylib", isDirectory: false).path)
-                && fileManager.fileExists(atPath: root.appendingPathComponent("MoltenVK_icd.json", isDirectory: false).path)
-        }
-    }
-
-    private func write(_ metadata: RuntimeMetadata, into runtimeURL: URL) throws {
-        let data = try encoder.encode(metadata)
-        try data.write(to: runtimeURL.appendingPathComponent("runtime.json", isDirectory: false), options: [.atomic])
+        let root = runtimeURL.appendingPathComponent("Frameworks", isDirectory: true)
+        return fileManager.fileExists(atPath: root.appendingPathComponent("libEGL.dylib").path)
+            && fileManager.fileExists(atPath: root.appendingPathComponent("libGLESv2.dylib").path)
     }
 
     private func findAppBundle(in directoryURL: URL) throws -> URL {

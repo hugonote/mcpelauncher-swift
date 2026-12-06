@@ -266,8 +266,7 @@ extension LauncherViewModel {
         }
 
         isBlockingNetworkUnavailable = false
-        errorText = nil
-        updateWarningText = nil
+        clearMessages()
 
         if selectedVersion == nil {
             guard credential != nil else {

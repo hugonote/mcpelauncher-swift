@@ -16,8 +16,7 @@ extension LauncherViewModel {
             latestVersion = nil
             googlePlayLatestVersion = nil
             downloadState = DownloadState()
-            errorText = nil
-            updateWarningText = nil
+            clearMessages()
             return true
         } catch {
             show(error)
@@ -33,8 +32,7 @@ extension LauncherViewModel {
             try await runOffMain {
                 try FileManager.default.replaceDirectory(at: dataURL)
             }
-            errorText = nil
-            updateWarningText = nil
+            clearMessages()
             return true
         } catch {
             show(error)
@@ -93,9 +91,8 @@ extension LauncherViewModel {
             return
         }
         cancelActiveDownloadWork()
-        downloadState = latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
-        errorText = nil
-        updateWarningText = nil
+        downloadState = idleDownloadState
+        clearMessages()
         if isQuickLaunchActive {
             cancelQuickLaunch()
         }
@@ -163,9 +160,8 @@ extension LauncherViewModel {
             return false
         }
         do {
-            errorText = nil
             isBlockingNetworkUnavailable = false
-            updateWarningText = nil
+            clearMessages()
             try ensureAvailableDiskSpace(minimumBytes: 3_000_000_000)
             guard let credential = try loadStoredCredentialIfNeeded() else {
                 throw LauncherError.missingCredential
@@ -312,19 +308,7 @@ extension LauncherViewModel {
             versionName: versionName,
             progress: progressValue,
             phase: .downloading,
-            detail: detail,
-            bytesReceived: progress.bytesReceived,
-            totalBytes: progress.totalBytes,
-            speedBytesPerSecond: progress.speedBytesPerSecond,
-            etaSeconds: progress.etaSeconds
-        )
-    }
-
-    private func shouldPublishDownloadProgress(_ progress: DownloadProgress) -> Bool {
-        shouldPublishProgress(
-            bytesReceived: progress.bytesReceived,
-            totalBytes: progress.totalBytes,
-            lastUpdate: &lastDownloadProgressUpdate
+            transfer: progress
         )
     }
 
@@ -361,7 +345,7 @@ extension LauncherViewModel {
                     break
                 }
 
-                let bytesReceived = self.downloadState.bytesReceived ?? 0
+                let bytesReceived = self.downloadState.transfer?.bytesReceived ?? 0
                 let lastProgressDate = self.lastDownloadProgressEventDate ?? Date()
                 let timeout: TimeInterval = bytesReceived > 0 ? 30 : 10
                 guard Date().timeIntervalSince(lastProgressDate) >= timeout else {

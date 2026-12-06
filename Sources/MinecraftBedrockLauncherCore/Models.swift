@@ -36,10 +36,7 @@ public struct DownloadState: Equatable, Sendable {
     public var phase: DownloadPhase
     public var error: String?
     public var detail: String?
-    public var bytesReceived: Int64?
-    public var totalBytes: Int64?
-    public var speedBytesPerSecond: Double?
-    public var etaSeconds: Double?
+    public var transfer: DownloadProgress?
 
     public init(
         versionName: String? = nil,
@@ -47,20 +44,14 @@ public struct DownloadState: Equatable, Sendable {
         phase: DownloadPhase = .idle,
         error: String? = nil,
         detail: String? = nil,
-        bytesReceived: Int64? = nil,
-        totalBytes: Int64? = nil,
-        speedBytesPerSecond: Double? = nil,
-        etaSeconds: Double? = nil
+        transfer: DownloadProgress? = nil
     ) {
         self.versionName = versionName
         self.progress = progress
         self.phase = phase
         self.error = error
         self.detail = detail
-        self.bytesReceived = bytesReceived
-        self.totalBytes = totalBytes
-        self.speedBytesPerSecond = speedBytesPerSecond
-        self.etaSeconds = etaSeconds
+        self.transfer = transfer
     }
 }
 
@@ -105,10 +96,7 @@ public struct RuntimeState: Equatable, Sendable {
     public var detail: String?
     public var error: String?
     public var progress: Double
-    public var bytesReceived: Int64?
-    public var totalBytes: Int64?
-    public var speedBytesPerSecond: Double?
-    public var etaSeconds: Double?
+    public var transfer: DownloadProgress?
 
     public init(
         phase: RuntimePhase = .missing,
@@ -116,20 +104,14 @@ public struct RuntimeState: Equatable, Sendable {
         detail: String? = nil,
         error: String? = nil,
         progress: Double = 0,
-        bytesReceived: Int64? = nil,
-        totalBytes: Int64? = nil,
-        speedBytesPerSecond: Double? = nil,
-        etaSeconds: Double? = nil
+        transfer: DownloadProgress? = nil
     ) {
         self.phase = phase
         self.version = version
         self.detail = detail
         self.error = error
         self.progress = progress
-        self.bytesReceived = bytesReceived
-        self.totalBytes = totalBytes
-        self.speedBytesPerSecond = speedBytesPerSecond
-        self.etaSeconds = etaSeconds
+        self.transfer = transfer
     }
 }
 

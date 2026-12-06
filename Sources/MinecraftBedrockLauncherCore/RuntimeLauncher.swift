@@ -234,10 +234,6 @@ public struct RuntimeLauncher: Sendable {
     }
 
     func runtimeWorkingDirectory(for executableURL: URL, runtimePath: URL) -> URL {
-        let appRuntimeRoot = runtimePath.appendingPathComponent("Resources/Minecraft Bedrock", isDirectory: true)
-        if executableURL.path.hasPrefix(appRuntimeRoot.path + "/") {
-            return appRuntimeRoot
-        }
         if executableURL.deletingLastPathComponent().lastPathComponent == "bin" {
             return runtimePath
         }

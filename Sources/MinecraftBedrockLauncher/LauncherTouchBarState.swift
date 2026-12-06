@@ -112,8 +112,7 @@ struct LauncherTouchBarState {
         if model.downloadState.phase == .downloading {
             return compactProgressText(
                 progress: model.downloadState.progress,
-                eta: model.downloadState.etaSeconds,
-                fallback: downloadBusyText(model)
+                eta: model.downloadState.transfer?.etaSeconds
             )
         }
         if model.downloadState.phase == .extracting {
@@ -122,8 +121,7 @@ struct LauncherTouchBarState {
         if model.runtimeState.phase == .downloading {
             return compactProgressText(
                 progress: model.runtimeState.progress,
-                eta: model.runtimeState.etaSeconds,
-                fallback: "Downloading"
+                eta: model.runtimeState.transfer?.etaSeconds
             )
         }
         if model.isCheckingLauncherUpdates {
@@ -135,7 +133,7 @@ struct LauncherTouchBarState {
         return ProgressInfo()
     }
 
-    private static func compactProgressText(progress: Double, eta: Double?, fallback: String) -> ProgressInfo {
+    private static func compactProgressText(progress: Double, eta: Double?) -> ProgressInfo {
         let percentText: String?
         let detailText: String?
         if progress > 0 {
@@ -149,7 +147,7 @@ struct LauncherTouchBarState {
             detailText = nil
         }
         if percentText == nil && detailText == nil {
-            return ProgressInfo(detailText: fallback)
+            return ProgressInfo(detailText: "Downloading")
         }
         return ProgressInfo(percentText: percentText, detailText: detailText)
     }

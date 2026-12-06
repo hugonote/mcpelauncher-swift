@@ -12,8 +12,7 @@ extension LauncherViewModel {
                 try FileManager.default.replaceDirectory(at: runtimeURL)
             }
             runtimeState = RuntimeState(phase: .missing, detail: "Runtime is not installed.")
-            errorText = nil
-            updateWarningText = nil
+            clearMessages()
             return true
         } catch {
             show(error)
@@ -232,10 +231,7 @@ extension LauncherViewModel {
                 version: runtimeState.version,
                 detail: "Installing runtime",
                 progress: 1,
-                bytesReceived: progress.bytesReceived,
-                totalBytes: progress.totalBytes,
-                speedBytesPerSecond: progress.speedBytesPerSecond,
-                etaSeconds: nil
+                transfer: progress
             )
             return
         }
@@ -244,18 +240,7 @@ extension LauncherViewModel {
             version: runtimeState.version,
             detail: runtimeDownloadStatusText(for: progress),
             progress: progressValue,
-            bytesReceived: progress.bytesReceived,
-            totalBytes: progress.totalBytes,
-            speedBytesPerSecond: progress.speedBytesPerSecond,
-            etaSeconds: progress.etaSeconds
-        )
-    }
-
-    private func shouldPublishRuntimeProgress(_ progress: DownloadProgress) -> Bool {
-        shouldPublishProgress(
-            bytesReceived: progress.bytesReceived,
-            totalBytes: progress.totalBytes,
-            lastUpdate: &lastRuntimeProgressUpdate
+            transfer: progress
         )
     }
 

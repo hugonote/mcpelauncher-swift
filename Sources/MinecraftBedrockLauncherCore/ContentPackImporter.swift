@@ -177,7 +177,13 @@ public struct ContentPackImporter: Sendable {
         }
         let packRoots = try findPackRoots(in: extractURL)
         guard !packRoots.isEmpty else {
-            throw LauncherError.contentPackImportFailed(fileURL, reason: "No manifest.json files were found.")
+            let nested = nestedContentFiles(in: extractURL)
+            guard !nested.isEmpty else {
+                throw LauncherError.contentPackImportFailed(fileURL, reason: "No manifest.json files were found.")
+            }
+            return try nested.flatMap {
+                try compatibilityWarnings(from: $0, paths: paths, installedVersion: installedVersion)
+            }
         }
         return try packRoots.compactMap { root in
             let manifest = try readManifest(at: root)
@@ -195,7 +201,13 @@ public struct ContentPackImporter: Sendable {
     ) throws -> [ContentPackImportResult] {
         let packRoots = try findPackRoots(in: extractURL)
         guard !packRoots.isEmpty else {
-            throw LauncherError.contentPackImportFailed(sourceURL, reason: missingManifestReason)
+            let nested = nestedContentFiles(in: extractURL)
+            guard !nested.isEmpty else {
+                throw LauncherError.contentPackImportFailed(sourceURL, reason: missingManifestReason)
+            }
+            return try nested.flatMap {
+                try importContent(from: $0, paths: paths, installedVersion: installedVersion)
+            }
         }
         return try packRoots.map { root in
             try importPack(from: root, sourceURL: sourceURL, paths: paths, installedVersion: installedVersion)
@@ -255,6 +267,15 @@ public struct ContentPackImporter: Sendable {
             enumerator.skipDescendants()
         }
         return roots.sorted { $0.path < $1.path }
+    }
+
+    private func nestedContentFiles(in rootURL: URL) -> [URL] {
+        let files = fileManager.enumerator(at: rootURL, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        return files.filter(Self.isSupportedContentURL).sorted { $0.path < $1.path }
+    }
+
+    private func hasManifest(_ directoryURL: URL) -> Bool {
+        fileManager.fileExists(atPath: directoryURL.appendingPathComponent("manifest.json", isDirectory: false).path)
     }
 
     private func normalizedRoot(in extractURL: URL) -> URL {

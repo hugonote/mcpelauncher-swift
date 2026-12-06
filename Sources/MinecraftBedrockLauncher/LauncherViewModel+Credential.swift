@@ -18,8 +18,7 @@ extension LauncherViewModel {
     func retryStoredCredentialAccess(forQuickLaunch: Bool = false) async {
         didTryLoadingStoredCredential = false
         credentialAccessDenied = false
-        errorText = nil
-        updateWarningText = nil
+        clearMessages()
         if forQuickLaunch {
             beginQuickLaunch()
         }
@@ -59,8 +58,7 @@ extension LauncherViewModel {
         do {
             try Task.checkCancellation()
             hasVerifiedMinecraftAccess = false
-            errorText = nil
-            updateWarningText = nil
+            clearMessages()
             downloadState = DownloadState(phase: .authenticating)
             let savedCredential = try await googlePlayClient.auth(email: email, oauthToken: oauthToken)
             try Task.checkCancellation()

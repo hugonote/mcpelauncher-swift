@@ -86,7 +86,7 @@ extension ContentView {
 
     private func progressText(primary: String, secondary: String?) -> some View {
         VStack(spacing: 1) {
-            progressLine(primary, font: .caption, style: .secondary)
+            progressLine(primary, font: .caption)
                 .frame(maxWidth: .infinity)
 
             progressLine(secondary ?? " ", font: .caption2)
@@ -96,10 +96,10 @@ extension ContentView {
         .frame(height: 31)
     }
 
-    private func progressLine(_ text: String, font: Font, style: HierarchicalShapeStyle) -> some View {
+    private func progressLine(_ text: String, font: Font) -> some View {
         Text(text)
             .font(font)
-            .foregroundStyle(style)
+            .foregroundStyle(.secondary)
             .lineLimit(1)
             .truncationMode(.middle)
             .monospacedDigit()
@@ -138,7 +138,7 @@ extension ContentView {
         guard model.runtimeState.phase == .downloading else {
             return nil
         }
-        return speedAndETA(speed: model.runtimeState.speedBytesPerSecond, eta: model.runtimeState.etaSeconds)
+        return speedAndETA(speed: model.runtimeState.transfer?.speedBytesPerSecond, eta: model.runtimeState.transfer?.etaSeconds)
     }
 
     private var downloadStatusText: String {

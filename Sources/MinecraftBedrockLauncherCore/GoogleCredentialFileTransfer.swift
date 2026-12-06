@@ -1,12 +1,8 @@
 import Foundation
 
 public enum GoogleCredentialFileTransfer {
-    public static let environmentKey = "MCPELAUNCHER_GOOGLE_CREDENTIAL_FILE"
-
-    public static func writeCredential(
-        _ credential: GoogleCredential,
-        fileManager: FileManager = .default
-    ) throws -> URL {
+    public static func writeCredential(_ credential: GoogleCredential) throws -> URL {
+        let fileManager = FileManager.default
         let directoryURL = fileManager.temporaryDirectory
             .appendingPathComponent("mcpelauncher-credential-\(UUID().uuidString)", isDirectory: true)
         try fileManager.createDirectory(

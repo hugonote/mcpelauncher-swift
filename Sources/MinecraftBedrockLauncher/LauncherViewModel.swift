@@ -175,9 +175,8 @@ final class LauncherViewModel: ObservableObject {
     }
 
     init(
-        paths: AppPaths? = nil,
-        credentialStore: CredentialStore = KeychainCredentialStore(),
-        processRunner: ProcessRunning = FoundationProcessRunner()
+        paths: AppPaths = .default,
+        credentialStore: CredentialStore = KeychainCredentialStore()
     ) {
         self.paths = paths
         self.credentialStore = credentialStore

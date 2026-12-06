@@ -69,13 +69,14 @@ public struct AppPaths: Equatable, Sendable {
         baseURL.appendingPathComponent("versions.json", isDirectory: false)
     }
 
-    public func ensureDirectories(fileManager: FileManager = .default) throws {
+    public func ensureDirectories() throws {
         for url in [baseURL, downloadsURL, versionsURL, runtimeURL, compatibilityPatchesURL, minecraftDataURL, logsURL] {
-            try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         }
     }
 
-    public func removeStaleGameInstallDirectories(fileManager: FileManager = .default) throws {
+    public func removeStaleGameInstallDirectories() throws {
+        let fileManager = FileManager.default
         guard fileManager.fileExists(atPath: versionsURL.path) else {
             return
         }

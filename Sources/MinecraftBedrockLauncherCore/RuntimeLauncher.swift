@@ -72,7 +72,7 @@ public struct RuntimeLauncher: Sendable {
                     environment: environment
                 )
             } catch {
-                GoogleCredentialFileTransfer.removeCredentialFile(at: command.credentialFileURL, fileManager: fileManager)
+                GoogleCredentialFileTransfer.removeCredentialFile(at: command.credentialFileURL)
                 throw error
             }
             scheduleDetachedCredentialCleanup(command.credentialFileURL)
@@ -92,7 +92,7 @@ public struct RuntimeLauncher: Sendable {
         do {
             try process.run()
         } catch {
-            GoogleCredentialFileTransfer.removeCredentialFile(at: command.credentialFileURL, fileManager: fileManager)
+            GoogleCredentialFileTransfer.removeCredentialFile(at: command.credentialFileURL)
             throw error
         }
         scheduleDetachedCredentialCleanup(command.credentialFileURL)
@@ -118,7 +118,7 @@ public struct RuntimeLauncher: Sendable {
             googleCredential: googleCredential
         )
         defer {
-            GoogleCredentialFileTransfer.removeCredentialFile(at: command.credentialFileURL, fileManager: fileManager)
+            GoogleCredentialFileTransfer.removeCredentialFile(at: command.credentialFileURL)
         }
         command.arguments += ["-ww", "1", "-wh", "1"]
 
@@ -198,8 +198,7 @@ public struct RuntimeLauncher: Sendable {
         if Self.isExpectedFirstRunPairIPCrash(
             status: process.terminationStatus,
             output: text,
-            dataPath: dataPath,
-            fileManager: fileManager
+            dataPath: dataPath
         ) {
             return .acceptedFirstRunPairIPCrash
         }
@@ -292,7 +291,7 @@ public struct RuntimeLauncher: Sendable {
             environment["PATH"] = credentialsHelperDirectory.path + ":" + existingPath
         }
         let credentialFileURL = try googleCredential.map {
-            try GoogleCredentialFileTransfer.writeCredential($0, fileManager: fileManager)
+            try GoogleCredentialFileTransfer.writeCredential($0)
         }
         if let credentialFileURL {
             environment[GoogleCredentialFileTransfer.environmentKey] = credentialFileURL.path
@@ -454,8 +453,7 @@ public struct RuntimeLauncher: Sendable {
     private static func isExpectedFirstRunPairIPCrash(
         status: Int32,
         output: String,
-        dataPath: URL,
-        fileManager: FileManager
+        dataPath: URL
     ) -> Bool {
         guard status != 0,
               output.contains("Signal 11 received"),
@@ -463,7 +461,7 @@ public struct RuntimeLauncher: Sendable {
               output.contains("Starting download") else {
             return false
         }
-        return fileManager.fileExists(
+        return FileManager.default.fileExists(
             atPath: dataPath.appendingPathComponent("pass.token", isDirectory: false).path
         )
     }

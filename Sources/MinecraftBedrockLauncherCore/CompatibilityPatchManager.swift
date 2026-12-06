@@ -33,7 +33,7 @@ public struct CompatibilityPatchManager: Sendable {
         return try? decoder.decode(CompatibilityPatchMetadata.self, from: data)
     }
 
-    public func installedPatchPath(for versionCode: Int, allowsUnsupported: Bool = false) -> URL? {
+    public func installedPatchPath(for versionCode: Int, allowsUnsupported: Bool) -> URL? {
         guard let metadata = installedMetadata(),
               allowsUnsupported || metadata.supports(versionCode: versionCode),
               fileManager.isExecutableFile(atPath: metadata.installPath.appendingPathComponent("libmcpelauncher-updates.so").path) else {

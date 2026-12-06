@@ -4,7 +4,6 @@ import XCTest
 
 final class GameInstallerTests: XCTestCase {
     func testInstallExtractsMinecraftPayloadOnly() throws {
-        try XCTSkipIf(!FileManager.default.isExecutableFile(atPath: "/usr/bin/zip"), "zip is required for archive fixture")
         let temp = try TemporaryDirectory()
         let apkURL = try makeAPK(
             in: temp.url,
@@ -34,7 +33,6 @@ final class GameInstallerTests: XCTestCase {
     }
 
     func testInstallRejectsAPKWithoutMinecraftLibrary() throws {
-        try XCTSkipIf(!FileManager.default.isExecutableFile(atPath: "/usr/bin/zip"), "zip is required for archive fixture")
         let temp = try TemporaryDirectory()
         let apkURL = try makeAPK(
             in: temp.url,

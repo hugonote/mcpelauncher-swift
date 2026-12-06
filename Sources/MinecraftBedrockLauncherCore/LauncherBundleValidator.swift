@@ -9,15 +9,14 @@ public enum LauncherBundleValidator {
 
     public static func isIncomplete(
         at bundleURL: URL,
-        resourcesAvailable: Bool,
-        fileManager: FileManager = .default
+        resourcesAvailable: Bool
     ) -> Bool {
         guard bundleURL.pathExtension == "app" else {
             return false
         }
         let helpersURL = bundleURL.appendingPathComponent("Contents/Helpers", isDirectory: true)
         return !resourcesAvailable || requiredHelperNames.contains {
-            !fileManager.isExecutableFile(atPath: helpersURL.appendingPathComponent($0).path)
+            !FileManager.default.isExecutableFile(atPath: helpersURL.appendingPathComponent($0).path)
         }
     }
 }

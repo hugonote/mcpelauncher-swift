@@ -126,12 +126,15 @@ public struct RuntimeManager: Sendable {
     ) async throws {
         var request = URLRequest(url: sourceURL, cachePolicy: .reloadIgnoringLocalCacheData)
         request.timeoutInterval = 10
-        try await RuntimeFileDownloader(
-            fileManager: fileManager,
-            destinationURL: destinationURL,
-            expectedSize: expectedSize,
-            progress: progress
-        ).download(request)
+        let observer = RuntimeDownloadProgressObserver(expectedSize: expectedSize, progress: progress)
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        let (location, response) = try await session.download(for: request, delegate: observer)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw LauncherError.runtimeInstallFailed("Runtime download returned HTTP \(http.statusCode).")
+        }
+        try fileManager.removeItemIfPresent(at: destinationURL)
+        try fileManager.moveItem(at: location, to: destinationURL)
     }
 
     private func fetch<T: Decodable>(_ type: T.Type, from url: URL) async throws -> T {
@@ -378,139 +381,27 @@ public struct RuntimeManager: Sendable {
 
 }
 
-private final class RuntimeFileDownloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
-    private let fileManager: FileManager
-    private let destinationURL: URL
+private final class RuntimeDownloadProgressObserver: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let expectedSize: Int64?
     private let progress: @Sendable (DownloadProgress) -> Void
     private let start = Date()
-    private let lock = NSLock()
-    private var task: URLSessionDownloadTask?
-    private var continuation: CheckedContinuation<Void, Error>?
-    private var completionError: Error?
+    private var observation: NSKeyValueObservation?
 
-    init(
-        fileManager: FileManager,
-        destinationURL: URL,
-        expectedSize: Int64?,
-        progress: @escaping @Sendable (DownloadProgress) -> Void
-    ) {
-        self.fileManager = fileManager
-        self.destinationURL = destinationURL
+    init(expectedSize: Int64?, progress: @escaping @Sendable (DownloadProgress) -> Void) {
         self.expectedSize = expectedSize
         self.progress = progress
     }
 
-    func download(_ request: URLRequest) async throws {
-        let configuration = URLSessionConfiguration.ephemeral
-        let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-        defer {
-            session.invalidateAndCancel()
-        }
-
-        try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                let task = session.downloadTask(with: request)
-                lock.lock()
-                self.task = task
-                self.continuation = continuation
-                lock.unlock()
-                if Task.isCancelled {
-                    task.cancel()
-                    return
-                }
-                task.resume()
-            }
-        } onCancel: {
-            self.cancel()
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        observation = task.observe(\.countOfBytesReceived) { [expectedSize, progress, start] task, _ in
+            let received = task.countOfBytesReceived
+            let total = expectedSize ?? (task.countOfBytesExpectedToReceive > 0 ? task.countOfBytesExpectedToReceive : nil)
+            let elapsed = Date().timeIntervalSince(start)
+            let speed = elapsed > 0 ? Double(received) / elapsed : 0
+            let eta = total.flatMap { speed > 0 && $0 > received ? Double($0 - received) / speed : nil }
+            progress(DownloadProgress(bytesReceived: received, totalBytes: total, speedBytesPerSecond: speed, etaSeconds: eta))
         }
     }
-
-    private func cancel() {
-        lock.lock()
-        let task = task
-        lock.unlock()
-        task?.cancel()
-    }
-
-    nonisolated func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didWriteData bytesWritten: Int64,
-        totalBytesWritten: Int64,
-        totalBytesExpectedToWrite: Int64
-    ) {
-        let responseSize = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : nil
-        progress(downloadProgress(bytesReceived: totalBytesWritten, totalBytes: expectedSize ?? responseSize))
-    }
-
-    nonisolated func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didFinishDownloadingTo location: URL
-    ) {
-        do {
-            if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                throw LauncherError.runtimeInstallFailed("Runtime download returned HTTP \(http.statusCode).")
-            }
-
-            if fileManager.fileExists(atPath: destinationURL.path) {
-                try fileManager.removeItem(at: destinationURL)
-            }
-            try fileManager.createDirectory(
-                at: destinationURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try fileManager.moveItem(at: location, to: destinationURL)
-        } catch {
-            lock.lock()
-            completionError = error
-            lock.unlock()
-        }
-    }
-
-    nonisolated func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        didCompleteWithError error: Error?
-    ) {
-        lock.lock()
-        let continuation = continuation
-        self.continuation = nil
-        let completionError = error ?? self.completionError
-        lock.unlock()
-
-        if let completionError {
-            continuation?.resume(throwing: completionError)
-        } else {
-            continuation?.resume()
-        }
-    }
-
-    private func downloadProgress(bytesReceived: Int64, totalBytes: Int64?) -> DownloadProgress {
-        let elapsed = Date().timeIntervalSince(start)
-        let speed = elapsed > 0 ? Double(bytesReceived) / elapsed : nil
-        let eta: Double?
-        if let totalBytes, let speed, speed > 0, totalBytes > bytesReceived {
-            eta = Double(totalBytes - bytesReceived) / speed
-        } else {
-            eta = nil
-        }
-        return DownloadProgress(
-            bytesReceived: bytesReceived,
-            totalBytes: totalBytes,
-            speedBytesPerSecond: speed,
-            etaSeconds: eta
-        )
-    }
-}
-
-struct RuntimeReleaseManifest: Decodable, Equatable {
-    var version: String
-    var assetName: String?
-    var downloadURL: String
-    var sha256: String?
-    var size: Int64?
 }
 
 struct GitHubRelease: Decodable {

@@ -91,8 +91,8 @@ public struct ContentPackImporter: Sendable {
         switch fileType {
         case .world, .worldTemplate:
             let rootURL = normalizedRoot(in: extractURL)
-            if isWorldRoot(rootURL) {
-                return [try importWorldTemplate(from: rootURL, sourceURL: fileURL, paths: paths)]
+            if fileManager.isMinecraftWorld(at: rootURL) {
+                return [try importWorld(from: rootURL, paths: paths, asTemplate: fileType == .worldTemplate)]
             }
             return try importPacks(
                 from: extractURL,
@@ -169,7 +169,7 @@ public struct ContentPackImporter: Sendable {
 
         switch fileType {
         case .world, .worldTemplate:
-            if isWorldRoot(normalizedRoot(in: extractURL)) {
+            if fileManager.isMinecraftWorld(at: normalizedRoot(in: extractURL)) {
                 return []
             }
         case .pack, .addon:
@@ -258,7 +258,7 @@ public struct ContentPackImporter: Sendable {
     }
 
     private func normalizedRoot(in extractURL: URL) -> URL {
-        if isWorldRoot(extractURL) {
+        if fileManager.isMinecraftWorld(at: extractURL) {
             return extractURL
         }
         guard let contents = try? fileManager.contentsOfDirectory(
@@ -346,27 +346,7 @@ public struct ContentPackImporter: Sendable {
             .components(separatedBy: invalidCharacters)
             .joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.isEmpty ? "Imported Content" : cleaned
-    }
-
-    private func copyDirectoryReplacingExisting(from sourceURL: URL, to destinationURL: URL) throws {
-        if fileManager.fileExists(atPath: destinationURL.path) {
-            try fileManager.removeItem(at: destinationURL)
-        }
-        try fileManager.copyItem(at: sourceURL, to: destinationURL)
-    }
-
-    private func isWorldRoot(_ rootURL: URL) -> Bool {
-        fileManager.fileExists(atPath: rootURL.appendingPathComponent("level.dat", isDirectory: false).path)
-    }
-
-    private func worldName(at rootURL: URL) throws -> String? {
-        let levelNameURL = rootURL.appendingPathComponent("levelname.txt", isDirectory: false)
-        guard fileManager.fileExists(atPath: levelNameURL.path) else {
-            return nil
-        }
-        return try String(contentsOf: levelNameURL, encoding: .utf8)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty || cleaned == "." || cleaned == ".." ? "Imported Content" : cleaned
     }
 }
 

@@ -2,10 +2,9 @@ import Foundation
 
 final class TemporaryDirectory {
     let url: URL
-    private let fileManager: FileManager
+    private let fileManager = FileManager.default
 
-    init(fileManager: FileManager = .default) throws {
-        self.fileManager = fileManager
+    init() throws {
         url = fileManager.temporaryDirectory
             .appendingPathComponent("SwiftLauncherTests-\(UUID().uuidString)", isDirectory: true)
         try fileManager.createDirectory(at: url, withIntermediateDirectories: true)

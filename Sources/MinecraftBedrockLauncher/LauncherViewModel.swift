@@ -130,7 +130,7 @@ final class LauncherViewModel: ObservableObject {
     let paths: AppPaths
     let credentialStore: CredentialStore
     let registry: InstalledVersionRegistry
-    let processRunner: ProcessRunning
+    let googlePlayClient = MinecraftGooglePlayClient()
     let networkMonitor = NWPathMonitor()
     let networkMonitorQueue = DispatchQueue(label: "MinecraftBedrockLauncher.NetworkMonitor")
     var didStart = false

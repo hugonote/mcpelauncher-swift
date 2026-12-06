@@ -68,9 +68,9 @@ extension LauncherViewModel {
         while !pendingContentImportURLs.isEmpty {
             let url = pendingContentImportURLs.removeFirst()
             do {
-                let warnings = try await Task.detached(priority: .userInitiated) {
+                let warnings = try await runOffMain {
                     try importer.compatibilityWarnings(from: url, paths: appPaths, installedVersion: installedVersion)
-                }.value
+                }
                 let shouldImport: Bool
                 if warnings.isEmpty {
                     shouldImport = true
@@ -80,9 +80,9 @@ extension LauncherViewModel {
                     shouldImport = true
                 }
                 if shouldImport {
-                    let results = try await Task.detached(priority: .userInitiated) {
+                    let results = try await runOffMain {
                         try importer.importContent(from: url, paths: appPaths, installedVersion: installedVersion)
-                    }.value
+                    }
                     imported.append(contentsOf: results)
                     successfulFileCount += 1
                 } else {

@@ -57,7 +57,7 @@ public final class InstalledVersionRegistry: @unchecked Sendable {
         let manifestURL = version.installPath.appendingPathComponent("AndroidManifest.xml", isDirectory: false)
         let libraryURL = version.installPath
             .appendingPathComponent("lib", isDirectory: true)
-            .appendingPathComponent("arm64-v8a", isDirectory: true)
+            .appendingPathComponent(minecraftABI, isDirectory: true)
             .appendingPathComponent("libminecraftpe.so", isDirectory: false)
 
         return fileManager.fileExists(atPath: manifestURL.path)

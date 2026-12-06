@@ -8,8 +8,8 @@ struct LauncherTouchBarConfigurator: NSViewRepresentable {
         LauncherTouchBarCoordinator(configuration: configuration)
     }
 
-    func makeNSView(context: Context) -> LauncherTouchBarHostView {
-        let view = LauncherTouchBarHostView()
+    func makeNSView(context: Context) -> WindowAccessorView {
+        let view = WindowAccessorView()
         view.windowDidChange = { [weak coordinator = context.coordinator] window in
             coordinator?.attach(to: window)
         }
@@ -17,7 +17,7 @@ struct LauncherTouchBarConfigurator: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: LauncherTouchBarHostView, context: Context) {
+    func updateNSView(_ view: WindowAccessorView, context: Context) {
         view.windowDidChange = { [weak coordinator = context.coordinator] window in
             coordinator?.attach(to: window)
         }
@@ -25,17 +25,8 @@ struct LauncherTouchBarConfigurator: NSViewRepresentable {
         context.coordinator.attach(to: view.window)
     }
 
-    static func dismantleNSView(_ view: LauncherTouchBarHostView, coordinator: LauncherTouchBarCoordinator) {
+    static func dismantleNSView(_ view: WindowAccessorView, coordinator: LauncherTouchBarCoordinator) {
         coordinator.detach(from: view.window)
         view.windowDidChange = nil
-    }
-}
-
-final class LauncherTouchBarHostView: NSView {
-    var windowDidChange: ((NSWindow?) -> Void)?
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        windowDidChange?(window)
     }
 }

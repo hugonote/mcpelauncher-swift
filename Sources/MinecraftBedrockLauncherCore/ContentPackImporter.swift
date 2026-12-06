@@ -9,21 +9,15 @@ public struct ContentPackImportResult: Equatable, Sendable {
         case worldTemplate = "world template"
     }
 
-    public var sourceURL: URL
-    public var destinationURL: URL
     public var kind: Kind
     public var name: String
     public var compatibilityWarning: ContentPackCompatibilityWarning?
 
     public init(
-        sourceURL: URL,
-        destinationURL: URL,
         kind: Kind,
         name: String,
         compatibilityWarning: ContentPackCompatibilityWarning? = nil
     ) {
-        self.sourceURL = sourceURL
-        self.destinationURL = destinationURL
         self.kind = kind
         self.name = name
         self.compatibilityWarning = compatibilityWarning
@@ -182,8 +176,6 @@ public struct ContentPackImporter: @unchecked Sendable {
         )
         try copyDirectoryReplacingExisting(from: rootURL, to: destinationURL)
         return ContentPackImportResult(
-            sourceURL: sourceURL,
-            destinationURL: destinationURL,
             kind: kind.resultKind,
             name: manifest.header.name,
             compatibilityWarning: compatibilityWarning(for: manifest, installedVersion: installedVersion)

@@ -152,7 +152,7 @@ extension LauncherViewModel {
         activeRuntimeUpdateID = updateID
         stopRuntimeSkipDelay()
         lastRuntimeProgressUpdate = nil
-        reduceError(.clear)
+        errorState = LauncherErrorState()
         updateWarningText = nil
         runtimeState = RuntimeState(phase: phase, version: runtimeState.version, detail: forceStatus)
         if allowsSkip {

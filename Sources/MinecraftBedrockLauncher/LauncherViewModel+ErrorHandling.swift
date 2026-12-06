@@ -4,10 +4,16 @@ extension LauncherViewModel {
     func show(_ error: Error) {
         writeLastErrorLog(error)
         let issue = LauncherIssue(error: error)
-        reduceError(.present(
-            error: error,
-            blocksNetworkUnavailable: shouldShowBlockingNetworkUnavailable(for: issue)
-        ))
+        errorState = LauncherErrorState(
+            activeIssue: issue,
+            errorText: error.localizedDescription,
+            isBlockingNetworkUnavailable: shouldShowBlockingNetworkUnavailable(for: issue)
+        )
+    }
+
+    func clearMessages() {
+        errorText = nil
+        updateWarningText = nil
     }
 
     func writeLastErrorLog(_ error: Error) {
@@ -32,10 +38,6 @@ extension LauncherViewModel {
         guard selectedVersion == nil || !isRuntimeReady else {
             return false
         }
-        return issue.isNetworkUnavailable
-    }
-
-    func reduceError(_ action: LauncherErrorAction) {
-        LauncherErrorReducer.reduce(&errorState, action: action)
+        return issue == .networkUnavailable
     }
 }

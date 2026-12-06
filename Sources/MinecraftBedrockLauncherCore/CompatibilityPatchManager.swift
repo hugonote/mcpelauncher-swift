@@ -45,66 +45,6 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         return metadata.installPath
     }
 
-    public func applyLibraryPatches(from patchPath: URL, to version: InstalledVersion) throws {
-        for patch in try libraryPatches(from: patchPath, to: version) {
-            guard fileManager.fileExists(atPath: patch.destination.path),
-                  try !filesIdentical(patch.source, patch.destination) else {
-                continue
-            }
-
-            let backupURL = patch.destination.deletingPathExtension().appendingPathExtension("so.bck")
-            if !fileManager.fileExists(atPath: backupURL.path) {
-                try fileManager.copyItem(at: patch.destination, to: backupURL)
-            }
-            try fileManager.removeItem(at: patch.destination)
-            try fileManager.copyItem(at: patch.source, to: patch.destination)
-        }
-    }
-
-    public func unappliedLibraryPatchNames(from patchPath: URL, to version: InstalledVersion) throws -> [String] {
-        try libraryPatches(from: patchPath, to: version).compactMap { patch in
-            guard fileManager.fileExists(atPath: patch.destination.path),
-                  try !filesIdentical(patch.source, patch.destination) else {
-                return nil
-            }
-            return patch.destination.lastPathComponent
-        }
-    }
-
-    private func libraryPatches(from patchPath: URL, to version: InstalledVersion) throws -> [LibraryPatch] {
-        let patchRoot = patchPath.appendingPathComponent("patches", isDirectory: true)
-        guard fileManager.fileExists(atPath: patchRoot.path),
-              let enumerator = fileManager.enumerator(
-                at: patchRoot,
-                includingPropertiesForKeys: [.isRegularFileKey],
-                options: [.skipsHiddenFiles]
-              ) else {
-            return []
-        }
-
-        let libraryRoot = version.installPath
-            .appendingPathComponent("lib", isDirectory: true)
-            .appendingPathComponent(Self.abi, isDirectory: true)
-
-        var patches: [LibraryPatch] = []
-        for case let sourceURL as URL in enumerator {
-            let values = try sourceURL.resourceValues(forKeys: [.isRegularFileKey])
-            guard values.isRegularFile == true,
-                  sourceURL.pathExtension == "so",
-                  sourceURL.deletingLastPathComponent().lastPathComponent == Self.abi else {
-                continue
-            }
-
-            let destinationURL = libraryRoot.appendingPathComponent(sourceURL.lastPathComponent, isDirectory: false)
-            patches.append(LibraryPatch(source: sourceURL, destination: destinationURL))
-        }
-        return patches
-    }
-
-    public func installedNewestSupportedVersion() -> SupportedMinecraftVersion? {
-        installedMetadata()?.newestSupportedVersion
-    }
-
     public func cleanupOldVersions() {
         let currentVersion = installedMetadata()?.version
         guard let contents = try? fileManager.contentsOfDirectory(
@@ -132,16 +72,16 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
             throw LauncherError.runtimeInstallFailed("mcpelauncher-updates was not found in moddb.")
         }
         guard let version = entry.versions
-            .filter({ $0.assets[Self.abi] != nil })
+            .filter({ $0.assets[minecraftABI] != nil })
             .max(by: { newestSupportedCode(in: $0) < newestSupportedCode(in: $1) }),
-              let rawAssetURL = version.assets[Self.abi],
+              let rawAssetURL = version.assets[minecraftABI],
               let assetURL = URL(string: rawAssetURL) else {
-            throw LauncherError.runtimeInstallFailed("mcpelauncher-updates did not contain an \(Self.abi) asset.")
+            throw LauncherError.runtimeInstallFailed("mcpelauncher-updates did not contain an \(minecraftABI) asset.")
         }
 
         let supportedVersions = version.compatibleExtraVersions
             .compactMap { extra -> SupportedMinecraftVersion? in
-                guard let code = extra.codes[Self.abi] else { return nil }
+                guard let code = extra.codes[minecraftABI] else { return nil }
                 return SupportedMinecraftVersion(versionName: extra.versionName, versionCode: code)
             }
             .sorted { $0.versionCode < $1.versionCode }
@@ -153,7 +93,7 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         let patch = try await resolveLatestPatch()
         let installPath = paths.compatibilityPatchesURL
             .appendingPathComponent(patch.version.version, isDirectory: true)
-            .appendingPathComponent(Self.abi, isDirectory: true)
+            .appendingPathComponent(minecraftABI, isDirectory: true)
 
         if let metadata = installedMetadata(),
            metadata.version == patch.version.version,
@@ -212,58 +152,8 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         return metadata
     }
 
-    private func writeModManifest(_ patch: CompatibilityPatchRelease, to url: URL) throws {
-        let manifest = InstalledModManifest(
-            arch: Self.abi,
-            metadata: InstalledModMetadata(
-                description: patch.entry.description,
-                image: patch.entry.image,
-                name: patch.entry.name,
-                url: patch.entry.url,
-                versions: patch.entry.versions
-            ),
-            version: patch.version
-        )
-        let data = try encoder.encode(manifest)
-        try data.write(to: url, options: [.atomic])
-    }
-
-    private func write(_ metadata: CompatibilityPatchMetadata) throws {
-        let data = try encoder.encode(metadata)
-        try data.write(to: paths.compatibilityPatchMetadataURL, options: [.atomic])
-    }
-
-    private func filesIdentical(_ lhs: URL, _ rhs: URL) throws -> Bool {
-        let lhsData = try Data(contentsOf: lhs)
-        let rhsData = try Data(contentsOf: rhs)
-        return lhsData == rhsData
-    }
-
-    private func replaceDirectory(at url: URL) throws {
-        if fileManager.fileExists(atPath: url.path) {
-            try fileManager.removeItem(at: url)
-        }
-        try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
-    }
-
-    private func copyDirectoryContents(from sourceURL: URL, to destinationURL: URL) throws {
-        try fileManager.createDirectory(at: destinationURL, withIntermediateDirectories: true)
-        let contents = try fileManager.contentsOfDirectory(
-            at: sourceURL,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        )
-        for item in contents {
-            let destination = destinationURL.appendingPathComponent(item.lastPathComponent, isDirectory: item.hasDirectoryPath)
-            if fileManager.fileExists(atPath: destination.path) {
-                try fileManager.removeItem(at: destination)
-            }
-            try fileManager.copyItem(at: item, to: destination)
-        }
-    }
-
-    private func newestSupportedCode(in version: ModDBVersion) -> Int {
-        version.compatibleExtraVersions.compactMap { $0.codes[Self.abi] }.max() ?? 0
+    private static func newestSupportedCode(in version: ModDBVersion) -> Int {
+        version.compatibleExtraVersions.compactMap { $0.codes[minecraftABI] }.max() ?? 0
     }
 }
 
@@ -272,20 +162,6 @@ public struct CompatibilityPatchRelease: Equatable, Sendable {
     var version: ModDBVersion
     public var assetURL: URL
     public var supportedVersions: [SupportedMinecraftVersion]
-}
-
-struct InstalledModManifest: Codable, Equatable {
-    var arch: String
-    var metadata: InstalledModMetadata
-    var version: ModDBVersion
-}
-
-struct InstalledModMetadata: Codable, Equatable {
-    var description: String
-    var image: String
-    var name: String
-    var url: String
-    var versions: [ModDBVersion]
 }
 
 struct ModDBEntry: Codable, Equatable, Sendable {
@@ -329,9 +205,4 @@ struct ModDBExtraVersion: Codable, Equatable, Sendable {
         case versionName = "version_name"
         case codes
     }
-}
-
-private struct LibraryPatch {
-    var source: URL
-    var destination: URL
 }

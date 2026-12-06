@@ -4,20 +4,6 @@ import MinecraftBedrockLauncherCore
 import CoreGraphics
 import Network
 
-enum QuickLaunchState: Equatable {
-    case inactive
-    case starting
-    case waitingForRuntime
-    case waitingForLauncherUpdate
-    case waitingForGameUpdate
-    case ready
-    case launching
-
-    var isActive: Bool {
-        self != .inactive
-    }
-}
-
 @MainActor
 final class LauncherViewModel: ObservableObject {
     @Published var credential: GoogleCredential?
@@ -41,9 +27,9 @@ final class LauncherViewModel: ObservableObject {
     @Published var errorState = LauncherErrorState()
     @Published var updateWarningText: String?
     @Published var credentialAccessDenied = false
-    @Published var selectedVersionWarning: String?
+    @Published var isSelectedVersionUnsupported = false
     @Published var isLaunchingGame = false
-    @Published var quickLaunchState = QuickLaunchState.inactive
+    @Published var isQuickLaunchActive = false
     @Published var isCheckingLauncherUpdates = false
     @Published var showingLogin = false
     @Published var showingSignOutConfirmation = false
@@ -64,7 +50,11 @@ final class LauncherViewModel: ObservableObject {
             errorState.errorText
         }
         set {
-            reduceError(.setMessage(newValue))
+            errorState = LauncherErrorState(
+                activeIssue: newValue.map(LauncherIssue.init(message:)),
+                errorText: newValue,
+                isBlockingNetworkUnavailable: errorState.isBlockingNetworkUnavailable
+            )
         }
     }
 
@@ -73,7 +63,7 @@ final class LauncherViewModel: ObservableObject {
             errorState.isBlockingNetworkUnavailable
         }
         set {
-            reduceError(.setBlockingNetworkUnavailable(newValue))
+            errorState.isBlockingNetworkUnavailable = newValue
         }
     }
 
@@ -104,12 +94,8 @@ final class LauncherViewModel: ObservableObject {
         runtimeState.phase == .ready
     }
 
-    var isQuickLaunchActive: Bool {
-        quickLaunchState.isActive
-    }
-
     var canUseSelectedVersion: Bool {
-        selectedVersion != nil && selectedVersionWarning == nil
+        selectedVersion != nil && !isSelectedVersionUnsupported
     }
 
     var canQuickLaunchSelectedVersion: Bool {

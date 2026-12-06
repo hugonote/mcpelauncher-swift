@@ -16,7 +16,7 @@ extension LauncherViewModel {
             at: Bundle.main.bundleURL,
             resourcesAvailable: Bundle.launcherResources != nil
         ) else {
-            reduceError(.setIssue(.bundledHelperMissing))
+            errorState.activeIssue = .bundledHelperMissing
             return false
         }
         return true
@@ -104,16 +104,16 @@ extension LauncherViewModel {
     }
 
     func beginQuickLaunch() {
-        quickLaunchState = .starting
+        isQuickLaunchActive = true
     }
 
     func finishQuickLaunch() {
-        quickLaunchState = .inactive
+        isQuickLaunchActive = false
         quickLaunchTask = nil
     }
 
     func cancelQuickLaunch() {
-        quickLaunchState = .inactive
+        isQuickLaunchActive = false
         quickLaunchTask?.cancel()
         quickLaunchTask = nil
     }
@@ -127,16 +127,9 @@ extension LauncherViewModel {
         }
     }
 
-    private func setQuickLaunchState(_ state: QuickLaunchState) {
-        guard isQuickLaunchActive else {
-            return
-        }
-        quickLaunchState = state
-    }
-
     private func runQuickLaunchSession() async {
         defer {
-            if quickLaunchTask != nil, quickLaunchState != .inactive {
+            if quickLaunchTask != nil, isQuickLaunchActive {
                 quickLaunchTask = nil
             }
         }
@@ -151,14 +144,11 @@ extension LauncherViewModel {
         }
 
         if AppUpdateConfiguration.isEnabled && LauncherPreferences.automaticallyCheckLauncherUpdates {
-            setQuickLaunchState(.waitingForLauncherUpdate)
             guard await waitForLauncherUpdateCheckBeforeQuickLaunch() else {
                 cancelQuickLaunch()
                 return
             }
         }
-
-        setQuickLaunchState(.waitingForGameUpdate)
         guard await installAutomaticGameUpdateIfNeeded() else {
             cancelQuickLaunch()
             return
@@ -171,8 +161,6 @@ extension LauncherViewModel {
             finishQuickLaunch()
             return
         }
-
-        setQuickLaunchState(.launching)
         await playSelected(captureLog: false)
         if isQuickLaunchActive {
             finishQuickLaunch()
@@ -197,12 +185,10 @@ extension LauncherViewModel {
                 return false
             }
             if isCheckingLauncherUpdates {
-                setQuickLaunchState(.waitingForLauncherUpdate)
                 await sleepBeforeQuickLaunchRetry()
                 continue
             }
             if isRuntimeBusy {
-                setQuickLaunchState(.waitingForRuntime)
                 await sleepBeforeQuickLaunchRetry()
                 continue
             }
@@ -211,11 +197,9 @@ extension LauncherViewModel {
                 return false
             }
             if isGooglePlayBusy {
-                setQuickLaunchState(.waitingForGameUpdate)
                 await sleepBeforeQuickLaunchRetry()
                 continue
             }
-            setQuickLaunchState(.ready)
             return true
         }
         return false

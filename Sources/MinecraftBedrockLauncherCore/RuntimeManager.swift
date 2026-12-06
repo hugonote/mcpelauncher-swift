@@ -241,10 +241,15 @@ public struct RuntimeManager: Sendable {
 
         for name in ["MacOS", "Frameworks", "Resources"] {
             let source = contentsURL.appendingPathComponent(name, isDirectory: true)
-            if fileManager.fileExists(atPath: source.path) {
-                try copyItemReplacingExisting(
-                    from: source,
+            guard fileManager.fileExists(atPath: source.path) else {
+                continue
+            }
+            for item in try fileManager.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)
+            where item.pathExtension != "framework" && item.lastPathComponent != "qml" {
+                try fileManager.copyItemReplacingExisting(
+                    from: item,
                     to: destinationURL.appendingPathComponent(name, isDirectory: true)
+                        .appendingPathComponent(item.lastPathComponent)
                 )
             }
         }

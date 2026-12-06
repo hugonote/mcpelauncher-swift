@@ -159,11 +159,7 @@ extension LauncherViewModel {
         guard let supported = release.supportedVersions.max(by: { $0.versionCode < $1.versionCode }) else {
             throw error
         }
-        return LatestVersion(
-            packageName: MinecraftDownloadCoordinator.packageName,
-            versionName: supported.versionName,
-            versionCode: supported.versionCode
-        )
+        return supported
     }
 
     private func canUseSupportedVersionFallback(after error: Error) -> Bool {
@@ -206,11 +202,7 @@ extension LauncherViewModel {
             )
         }
         return DownloadableVersionResolution(
-            downloadable: LatestVersion(
-                packageName: latest.packageName,
-                versionName: supported.versionName,
-                versionCode: supported.versionCode
-            ),
+            downloadable: supported,
             newestSupportedVersion: metadata.newestSupportedVersion
         )
     }
@@ -227,20 +219,10 @@ extension LauncherViewModel {
         }
         newestSupportedVersion = metadata.newestSupportedVersion
         if LauncherPreferences.allowsUnsupportedMinecraftVersions {
-            selectedVersionWarning = nil
+            isSelectedVersionUnsupported = false
             return
         }
-        guard metadata.supports(versionCode: selectedVersion.versionCode) else {
-            let supported = metadata.newestSupportedVersion
-            selectedVersionWarning = LauncherError.unsupportedMinecraftVersion(
-                versionName: selectedVersion.versionName,
-                versionCode: selectedVersion.versionCode,
-                supportedVersionName: supported?.versionName,
-                supportedVersionCode: supported?.versionCode
-            ).localizedDescription
-            return
-        }
-        selectedVersionWarning = nil
+        isSelectedVersionUnsupported = !metadata.supports(versionCode: selectedVersion.versionCode)
     }
 
     func updateSupportedMinecraftVersions(from metadata: CompatibilityPatchMetadata) {
@@ -295,27 +277,9 @@ extension LauncherViewModel {
                   !metadata.supports(versionCode: selectedVersion.versionCode) else {
                 return
             }
-            latestVersion = LatestVersion(
-                packageName: MinecraftDownloadCoordinator.packageName,
-                versionName: supported.versionName,
-                versionCode: supported.versionCode
-            )
+            latestVersion = supported
         } catch {
             show(error)
-        }
-    }
-
-    func applyCompatibilityLibraryPatches(to version: InstalledVersion) async throws {
-        let patchPath = try await compatibilityPatchPath(for: version)
-        try applyCompatibilityLibraryPatches(to: version, patchPath: patchPath)
-    }
-
-    func applyCompatibilityLibraryPatches(to version: InstalledVersion, patchPath: URL) throws {
-        let manager = CompatibilityPatchManager(paths: paths, processRunner: processRunner)
-        try manager.applyLibraryPatches(from: patchPath, to: version)
-        let unapplied = try manager.unappliedLibraryPatchNames(from: patchPath, to: version)
-        if !unapplied.isEmpty {
-            throw LauncherError.runtimeInstallFailed("Compatibility patches were not applied: \(unapplied.joined(separator: ", "))")
         }
     }
 }

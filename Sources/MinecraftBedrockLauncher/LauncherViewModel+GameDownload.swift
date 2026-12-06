@@ -193,8 +193,7 @@ extension LauncherViewModel {
             downloadState = DownloadState(
                 versionName: downloadable.versionName,
                 progress: 0.02,
-                phase: .downloading,
-                detail: "Starting download"
+                phase: .downloading
             )
             lastDownloadProgressUpdate = nil
             lastDownloadProgressEventDate = Date()
@@ -243,7 +242,6 @@ extension LauncherViewModel {
                 detail: "Preparing first launch"
             )
             let patchPath = try await compatibilityPatchPath(for: installed)
-            try applyCompatibilityLibraryPatches(to: installed, patchPath: patchPath)
             guard let runtimePath = runtimePathForReadyRuntime() else {
                 return false
             }
@@ -310,13 +308,6 @@ extension LauncherViewModel {
         }
         let fraction = progress.fractionCompleted
         let progressValue = fraction > 0 ? min(max(fraction, 0.02), 1) : downloadState.progress
-        var detail = "Downloading"
-        if let component = progress.component, !component.isEmpty {
-            detail += " \(component)"
-        }
-        if let index = progress.componentIndex, let count = progress.componentCount, count > 1 {
-            detail += " (\(index)/\(count))"
-        }
         downloadState = DownloadState(
             versionName: versionName,
             progress: progressValue,
@@ -359,16 +350,6 @@ extension LauncherViewModel {
         return true
     }
 
-    private func updateExtractionProgress(_ progress: Double, versionName: String) {
-        let clamped = min(max(progress, 0), 1)
-        downloadState = DownloadState(
-            versionName: versionName,
-            progress: clamped,
-            phase: .extracting,
-            detail: "Extracting APK files"
-        )
-    }
-
     private func startDownloadStallWatch(versionName: String) {
         downloadStallTask?.cancel()
         downloadStallTask = Task { [weak self] in
@@ -401,11 +382,10 @@ extension LauncherViewModel {
                     phase: .failed,
                     error: message
                 )
-                self.reduceError(.fail(
-                    message: message,
-                    issue: bytesReceived > 0 ? .downloadStalled : .downloadDidNotStart,
-                    blocksNetworkUnavailable: false
-                ))
+                self.errorState = LauncherErrorState(
+                    activeIssue: bytesReceived > 0 ? .downloadStalled : .downloadDidNotStart,
+                    errorText: message
+                )
                 self.updateWarningText = nil
                 break
             }

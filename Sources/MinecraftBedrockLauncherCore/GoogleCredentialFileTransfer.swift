@@ -34,8 +34,7 @@ public enum GoogleCredentialFileTransfer {
 
     public static func scheduleCredentialFileRemoval(
         at fileURL: URL?,
-        after delay: TimeInterval,
-        fileManager: FileManager = .default
+        after delay: TimeInterval
     ) {
         guard let fileURL else {
             return

@@ -1,8 +1,6 @@
 import SwiftUI
 
-private struct PrimaryIconBounceModifier<ID: Hashable>: ViewModifier {
-    var id: ID
-
+private struct PrimaryIconBounceModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isVisible = false
 
@@ -11,9 +9,6 @@ private struct PrimaryIconBounceModifier<ID: Hashable>: ViewModifier {
             .scaleEffect(isVisible || reduceMotion ? 1 : 0.72)
             .opacity(isVisible ? 1 : 0)
             .onAppear {
-                play()
-            }
-            .onChange(of: id) { _, _ in
                 play()
             }
     }
@@ -34,7 +29,7 @@ private struct PrimaryIconBounceModifier<ID: Hashable>: ViewModifier {
 }
 
 extension View {
-    func primaryIconBounce<ID: Hashable>(id: ID) -> some View {
-        modifier(PrimaryIconBounceModifier(id: id))
+    func primaryIconBounce() -> some View {
+        modifier(PrimaryIconBounceModifier())
     }
 }

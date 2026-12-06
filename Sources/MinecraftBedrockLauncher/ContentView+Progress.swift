@@ -117,9 +117,6 @@ extension ContentView {
         if hasQueuedOrActiveContentImport {
             return true
         }
-        if model.isImportingContent {
-            return true
-        }
         if model.isCheckingLauncherUpdates {
             return true
         }

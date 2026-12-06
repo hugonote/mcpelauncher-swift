@@ -1,13 +1,9 @@
 import Foundation
 
-enum DeleteAction: Identifiable {
+enum DeleteAction {
     case runtime
     case game
     case data
-
-    var id: String {
-        buttonTitle
-    }
 
     var buttonTitle: String {
         switch self {

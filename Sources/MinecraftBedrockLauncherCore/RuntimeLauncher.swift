@@ -348,8 +348,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
     private func scheduleDetachedCredentialCleanup(_ credentialFileURL: URL?) {
         GoogleCredentialFileTransfer.scheduleCredentialFileRemoval(
             at: credentialFileURL,
-            after: detachedCredentialCleanupDelay,
-            fileManager: fileManager
+            after: 120
         )
     }
 

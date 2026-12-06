@@ -9,7 +9,6 @@ final class GameInstallerTests: XCTestCase {
         let apkURL = try makeAPK(
             in: temp.url,
             name: "minecraft.apk",
-            includeManifest: true,
             includeMinecraftLibrary: true
         )
         let versionsURL = temp.url.appendingPathComponent("versions", isDirectory: true)
@@ -40,10 +39,9 @@ final class GameInstallerTests: XCTestCase {
         let apkURL = try makeAPK(
             in: temp.url,
             name: "broken.apk",
-            includeManifest: true,
             includeMinecraftLibrary: false
         )
-        let latest = LatestVersion(packageName: "com.mojang.minecraftpe", versionName: "1.0", versionCode: 1)
+        let latest = SupportedMinecraftVersion(versionName: "1.0", versionCode: 1)
 
         XCTAssertThrowsError(
             try GameInstaller().install(apkFiles: [apkURL], latestVersion: latest, versionsDirectory: temp.url.appendingPathComponent("versions"))
@@ -70,14 +68,11 @@ final class GameInstallerTests: XCTestCase {
     private func makeAPK(
         in rootURL: URL,
         name: String,
-        includeManifest: Bool,
         includeMinecraftLibrary: Bool
     ) throws -> URL {
         let sourceURL = rootURL.appendingPathComponent("source-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: sourceURL, withIntermediateDirectories: true)
-        if includeManifest {
-            try Data("manifest".utf8).write(to: sourceURL.appendingPathComponent("AndroidManifest.xml"))
-        }
+        try Data("manifest".utf8).write(to: sourceURL.appendingPathComponent("AndroidManifest.xml"))
         try FileManager.default.createDirectory(at: sourceURL.appendingPathComponent("assets", isDirectory: true), withIntermediateDirectories: true)
         try Data("asset".utf8).write(to: sourceURL.appendingPathComponent("assets/example.txt"))
         try FileManager.default.createDirectory(at: sourceURL.appendingPathComponent("res/raw", isDirectory: true), withIntermediateDirectories: true)

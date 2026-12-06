@@ -160,7 +160,7 @@ struct ContentView: View {
     }
 
     func revealLauncherForContentImportIfNeeded() {
-        guard hasQueuedOrActiveContentImport || isProcessingQueuedContentImport else {
+        guard hasQueuedOrActiveContentImport else {
             return
         }
         isStartupComplete = true

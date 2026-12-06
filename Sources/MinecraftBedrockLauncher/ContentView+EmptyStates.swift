@@ -30,7 +30,7 @@ extension ContentView {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 38))
                 .foregroundStyle(.yellow)
-                .primaryIconBounce(id: "corrupted-app")
+                .primaryIconBounce()
                 .accessibilityHidden(true)
 
             emptyStateText("Application Corrupted", "Reinstall the launcher and try again.", lineLimit: 2)

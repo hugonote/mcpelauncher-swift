@@ -39,12 +39,10 @@ mkdir -p "$STAGING_DIR"
 ditto "$APP_PATH" "$STAGING_DIR/$APP_PATH:t"
 ln -s /Applications "$STAGING_DIR/Applications"
 
-hdiutil create \
-  -srcfolder "$STAGING_DIR" \
-  -volname "$APP_NAME" \
-  -fs HFS+ \
-  -format UDZO \
-  -imagekey zlib-level=9 \
+diskutil image create from \
+  --format UDZO \
+  --volumeName "$APP_NAME" \
+  "$STAGING_DIR" \
   "$DMG_PATH" >/dev/null
 
 rm -rf "$STAGING_DIR"

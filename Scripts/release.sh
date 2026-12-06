@@ -17,10 +17,13 @@ APP_NAME="${APP_NAME:-Minecraft Bedrock Launcher}"
 APP_VERSION="${GITHUB_REF_NAME#v}"
 DMG_NAME="${APP_NAME// /.}-$APP_VERSION.dmg"
 RELEASE_NOTES="ReleaseNotes/$GITHUB_REF_NAME.md"
-RELEASE_DIR="$PACKAGE_DIR/.build/release"
+RELEASE_DIR="$PACKAGE_DIR/.build/release-assets"
 DOWNLOAD_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$DMG_NAME"
 
-test -f "$RELEASE_NOTES"
+[[ -f "$RELEASE_NOTES" ]] || {
+  echo "error: missing $RELEASE_NOTES" >&2
+  exit 1
+}
 export APP_NAME APP_VERSION DMG_NAME
 "$SCRIPT_DIR/build-dmg.sh"
 

@@ -295,15 +295,10 @@ extension LauncherViewModel {
         if runtimePathForReadyRuntime() != nil {
             return true
         }
-        if isRuntimeBusy {
-            let updateTask = runtimeUpdateTask
-            await updateTask?.value
-            return runtimePathForReadyRuntime() != nil
+        if !isRuntimeBusy {
+            startRuntimeInstall()
         }
-
-        startRuntimeInstall()
-        let updateTask = runtimeUpdateTask
-        await updateTask?.value
+        await runtimeUpdateTask?.value
         return runtimePathForReadyRuntime() != nil
     }
 

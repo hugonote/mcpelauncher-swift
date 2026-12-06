@@ -15,17 +15,8 @@ public struct RuntimeProcessGroupSupervisor {
     private let shutdownGracePeriod: TimeInterval
     private let terminationGracePeriod: TimeInterval
 
-    public init(
-        runtimeChildCheckInterval: TimeInterval = 2,
-        shutdownGracePeriod: TimeInterval = 1,
-        terminationGracePeriod: TimeInterval = 3
-    ) {
-        self.init(
-            system: DarwinRuntimeProcessGroupSupervisionSystem(),
-            runtimeChildCheckInterval: runtimeChildCheckInterval,
-            shutdownGracePeriod: shutdownGracePeriod,
-            terminationGracePeriod: terminationGracePeriod
-        )
+    public init() {
+        self.init(system: DarwinRuntimeProcessGroupSupervisionSystem())
     }
 
     init(

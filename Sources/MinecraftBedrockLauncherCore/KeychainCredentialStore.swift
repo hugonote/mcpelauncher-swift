@@ -7,19 +7,13 @@ public protocol CredentialStore: Sendable {
     func clearCredential() throws
 }
 
-public final class KeychainCredentialStore: CredentialStore, @unchecked Sendable {
-    private let service: String
-    private let account: String
+public final class KeychainCredentialStore: CredentialStore, Sendable {
+    private let service = "local.minecraft.bedrock.swift-launcher"
+    private let account = "google-play"
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    public init(
-        service: String = "local.minecraft.bedrock.swift-launcher",
-        account: String = "google-play"
-    ) {
-        self.service = service
-        self.account = account
-    }
+    public init() {}
 
     public func loadCredential() throws -> GoogleCredential? {
         var query = baseQuery()

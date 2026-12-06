@@ -4,10 +4,6 @@ import MinecraftBedrockClientWrapperSupport
 
 private let superviseArgument = "--supervise-runtime"
 private let filterOutputArgument = "--filter-output"
-private let executableEnvironmentKey = "MCPELAUNCHER_CLIENT_EXECUTABLE"
-private let workingDirectoryEnvironmentKey = "MCPELAUNCHER_CLIENT_WORKING_DIRECTORY"
-private let outputLogEnvironmentKey = "MCPELAUNCHER_CLIENT_OUTPUT_LOG"
-private let googleCredentialFileEnvironmentKey = "MCPELAUNCHER_GOOGLE_CREDENTIAL_FILE"
 
 private func fail(_ message: String, status: Int32) -> Never {
     FileHandle.standardError.write(Data("mcpelauncher-client-wrapper: \(message)\n".utf8))
@@ -78,16 +74,11 @@ private func startRuntimeSupervisor(
     try process.run()
 }
 
-private func isNoisyImageDecodeLine(_ line: String) -> Bool {
-    line.contains("NO LOG FILE! - Image failed to load from memory")
-        && line.contains("Reason: unknown image type")
-}
-
 private func shouldWriteLogLine(_ line: Data) -> Bool {
     guard let text = String(data: line, encoding: .utf8) else {
         return true
     }
-    return !isNoisyImageDecodeLine(text)
+    return !RuntimeClientWrapperEnvironment.isNoisyImageDecodeLine(text)
 }
 
 private func streamFilteredOutput(from input: FileHandle, to output: FileHandle) {

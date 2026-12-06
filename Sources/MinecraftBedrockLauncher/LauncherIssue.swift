@@ -67,17 +67,13 @@ enum LauncherIssue: Equatable {
     }
 
     private static func issue(for error: URLError) -> LauncherIssue {
-        issue(forURLErrorCode: error.code) ?? .generic
-    }
-
-    private static func issue(forURLErrorCode code: URLError.Code) -> LauncherIssue? {
-        switch code {
+        switch error.code {
         case .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
             return .networkUnavailable
         case .networkConnectionLost, .timedOut:
             return .connectionInterrupted
         default:
-            return nil
+            return .generic
         }
     }
 

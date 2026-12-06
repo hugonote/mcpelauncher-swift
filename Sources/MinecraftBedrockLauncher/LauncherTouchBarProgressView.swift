@@ -7,10 +7,6 @@ final class LauncherTouchBarProgressView: NSView {
     private let percentLabel = NSTextField(labelWithString: "")
     private let detailLabel = NSTextField(labelWithString: "")
 
-    override var intrinsicContentSize: NSSize {
-        NSSize(width: TouchBarMetrics.progressWidth, height: TouchBarMetrics.height)
-    }
-
     init() {
         super.init(frame: .zero)
         setupView()

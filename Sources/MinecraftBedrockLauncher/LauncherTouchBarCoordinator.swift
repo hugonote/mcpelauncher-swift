@@ -313,7 +313,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
     }
 
     private func updatePrimaryButton(_ button: NSButton, state: LauncherTouchBarState) {
-        button.title = state.primaryTitle
         button.attributedTitle = NSAttributedString(
             string: state.primaryTitle,
             attributes: TouchBarMetrics.buttonTitleAttributes

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct CompatibilityPatchManager: @unchecked Sendable {
+public struct CompatibilityPatchManager: Sendable {
     public static let defaultModDBURL = URL(string: "https://raw.githubusercontent.com/minecraft-linux/mcpelauncher-moddb/main/moddb.json")!
     static let patchModName = "mcpelauncher-updates"
 
@@ -44,18 +44,8 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
 
     public func cleanupOldVersions() {
         let currentVersion = installedMetadata()?.version
-        guard let contents = try? fileManager.contentsOfDirectory(
-            at: paths.compatibilityPatchesURL,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: []
-        ) else {
-            return
-        }
-        for item in contents {
-            guard (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
-                  item.lastPathComponent != currentVersion else {
-                continue
-            }
+        for item in fileManager.subdirectories(of: paths.compatibilityPatchesURL)
+        where item.lastPathComponent != currentVersion {
             try? fileManager.removeItem(at: item)
         }
     }

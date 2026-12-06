@@ -67,10 +67,6 @@ private final class DockProgressTileView: NSView {
         wantsLayer = true
     }
 
-    override var isFlipped: Bool {
-        false
-    }
-
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 

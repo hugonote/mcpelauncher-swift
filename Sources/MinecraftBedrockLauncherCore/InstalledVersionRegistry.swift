@@ -1,6 +1,6 @@
 import Foundation
 
-public final class InstalledVersionRegistry: @unchecked Sendable {
+public final class InstalledVersionRegistry: Sendable {
     private let registryURL: URL
     private let fileManager: FileManager
     private let encoder: JSONEncoder

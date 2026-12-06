@@ -314,33 +314,14 @@ public struct ContentPackImporter: Sendable {
     }
 
     private func destinationURL(in containerURL: URL, preferredName: String, uuid: String?) throws -> URL {
-        try fileManager.createDirectory(at: containerURL, withIntermediateDirectories: true)
-        if let uuid, let existingURL = try existingPackURL(with: uuid, in: containerURL) {
+        if let uuid, let existingURL = existingPackURL(with: uuid, in: containerURL) {
             return existingURL
         }
         return try uniqueDestinationURL(in: containerURL, preferredName: preferredName)
     }
 
-    private func existingPackURL(with uuid: String, in containerURL: URL) throws -> URL? {
-        guard let contents = try? fileManager.contentsOfDirectory(
-            at: containerURL,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles]
-        ) else {
-            return nil
-        }
-        for url in contents {
-            let values = try url.resourceValues(forKeys: [.isDirectoryKey])
-            guard values.isDirectory == true else {
-                continue
-            }
-            guard let manifest = try? readManifest(at: url),
-                  manifest.header.uuid == uuid else {
-                continue
-            }
-            return url
-        }
-        return nil
+    private func existingPackURL(with uuid: String, in containerURL: URL) -> URL? {
+        fileManager.subdirectories(of: containerURL).first { (try? readManifest(at: $0))?.header.uuid == uuid }
     }
 
     private func uniqueDestinationURL(in containerURL: URL, preferredName: String) throws -> URL {

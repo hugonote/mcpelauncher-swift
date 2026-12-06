@@ -27,7 +27,6 @@ enum LauncherPreferences {
             quickLaunchKey: false,
             automaticallyCheckRuntimeUpdatesKey: true,
             automaticallyCheckGameUpdatesKey: true,
-            automaticallyInstallGameUpdatesKey: false,
             allowUnsupportedMinecraftVersionsKey: false,
             automaticallyCheckLauncherUpdatesKey: true,
             automaticallyBackUpWorldsKey: false,

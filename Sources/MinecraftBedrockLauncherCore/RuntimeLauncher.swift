@@ -1,12 +1,13 @@
 import Darwin
 import Foundation
+import MinecraftBedrockClientWrapperSupport
 
 public enum RuntimeWarmUpResult: Equatable, Sendable {
     case loadedPairIP
     case acceptedFirstRunPairIPCrash
 }
 
-public struct RuntimeLauncher: @unchecked Sendable {
+public struct RuntimeLauncher: Sendable {
     private static let clientAppName = "Minecraft Bedrock"
     private static let clientWrapperExecutableName = "mcpelauncher-client-wrapper"
     private static let clientIconName = "minecraft-bedrock"
@@ -105,8 +106,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         cachePath: URL,
         credentialsHelperDirectory: URL,
         googleCredential: GoogleCredential? = nil,
-        logURL: URL? = nil,
-        timeout: TimeInterval = 45
+        logURL: URL? = nil
     ) throws -> RuntimeWarmUpResult {
         var command = try launchCommand(
             runtimePath: runtimePath,
@@ -162,7 +162,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
             ChildProcessRegistry.shared.unregister(process)
         }
 
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(45)
         let tokenURL = dataPath.appendingPathComponent("pass.token", isDirectory: false)
         var timedOut = false
         while process.isRunning {
@@ -484,7 +484,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         )
         return redacted
             .split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { !isNoisyImageDecodeLine(String($0)) }
+            .filter { !RuntimeClientWrapperEnvironment.isNoisyImageDecodeLine(String($0)) }
             .joined(separator: "\n")
     }
 }

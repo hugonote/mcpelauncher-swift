@@ -1,7 +1,7 @@
 import Foundation
 
-public struct GameInstaller: @unchecked Sendable {
-    private let fileManager: FileManager
+public struct GameInstaller: Sendable {
+    private var fileManager: FileManager { .default }
     private let processRunner: ProcessRunning
 
     public init(

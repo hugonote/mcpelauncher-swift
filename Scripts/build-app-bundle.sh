@@ -80,6 +80,11 @@ done
 install -m 755 "$BUILD_DIR/mcpelauncher-ui-qt" "$APP_DIR/Contents/Helpers/mcpelauncher-ui-qt"
 install -m 755 "$BUILD_DIR/mcpelauncher-webview" "$APP_DIR/Contents/Helpers/mcpelauncher-webview"
 install -m 755 "$BUILD_DIR/mcpelauncher-client-wrapper" "$APP_DIR/Contents/Helpers/mcpelauncher-client-wrapper"
+for binary in "$APP_DIR/Contents/MacOS/$EXECUTABLE_NAME" "$APP_DIR"/Contents/Helpers/*; do
+  otool -l "$binary" | sed -n 's/^ *path \(\/.*\.xctoolchain\/.*\) (offset.*/\1/p' | while read -r rpath; do
+    install_name_tool -delete_rpath "$rpath" "$binary"
+  done
+done
 
 SPARKLE_FRAMEWORK="$BUILD_DIR/Sparkle.framework"
 if [[ ! -d "$SPARKLE_FRAMEWORK" ]]; then
@@ -144,7 +149,7 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.games</string>
   <key>LSMinimumSystemVersion</key>
-  <string>15.0</string>
+  <string>$MACOS_DEPLOYMENT_TARGET</string>
   <key>LSSupportsGameMode</key>
   <true/>
   <key>NSHighResolutionCapable</key>

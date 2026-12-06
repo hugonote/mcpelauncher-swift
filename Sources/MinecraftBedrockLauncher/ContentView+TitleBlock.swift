@@ -274,7 +274,7 @@ extension ContentView {
         if let error = subtitleError {
             return (centerErrorText, error)
         }
-        return model.updateWarningText.map { ($0, $0) }
+        return (contentImportStatus ?? model.updateWarningText).map { ($0, $0) }
     }
 
     private var subtitleError: String? {

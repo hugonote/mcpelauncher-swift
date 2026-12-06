@@ -173,7 +173,7 @@ public enum LauncherError: Error, LocalizedError, Equatable {
             return "Minecraft exited with status \(status).\(logText)\(tailText)"
         case .unsupportedContentPack(let url):
             return "Unsupported Minecraft content file: \(url.lastPathComponent)."
-        case .contentPackImportFailed(let url, let reason):
+        case .contentPackImportFailed(let url, let reason, _):
             return "Could not import \(url.lastPathComponent): \(reason)"
         case .modInstallFailed(let reason):
             return "Could not install mod: \(reason)"

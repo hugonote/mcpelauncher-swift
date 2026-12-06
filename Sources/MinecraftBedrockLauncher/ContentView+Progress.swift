@@ -89,8 +89,9 @@ extension ContentView {
             progressLine(primary, font: .caption, style: .secondary)
                 .frame(maxWidth: .infinity)
 
-            progressLine(secondary ?? " ", font: .caption2, style: .tertiary)
+            progressLine(secondary ?? " ", font: .caption2)
                 .frame(maxWidth: .infinity)
+                .accessibilityHidden(secondary == nil)
         }
         .frame(height: 31)
     }

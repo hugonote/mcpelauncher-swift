@@ -13,14 +13,8 @@ extension ContentView {
                 .frame(maxWidth: 250, alignment: .trailing)
                 .help(model.displayCredentialEmail ?? "Not signed in")
 
-            if model.credential == nil {
-                Button("Sign In…") {
-                    model.showingLogin = true
-                }
-                .buttonStyle(.link)
-                .font(.callout.weight(.semibold))
-            } else {
-                Button {
+            if model.credential != nil {
+                BorderlessButton("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") {
                     model.showingSignOutConfirmation = true
                 }
             }

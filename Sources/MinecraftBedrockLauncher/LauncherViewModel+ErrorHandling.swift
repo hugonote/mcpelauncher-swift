@@ -1,4 +1,5 @@
 import Foundation
+import MinecraftBedrockLauncherCore
 
 extension LauncherViewModel {
     func show(_ error: Error) {
@@ -18,11 +19,15 @@ extension LauncherViewModel {
 
     func writeLastErrorLog(_ error: Error) {
         let stamp = ISO8601DateFormatter().string(from: Date())
+        var toolOutput = ""
+        if case LauncherError.contentPackImportFailed(_, _, let output) = error {
+            toolOutput = output
+        }
         let content = """
         \(stamp)
         \(type(of: error))
         \(error.localizedDescription)
-
+        \(toolOutput)
         """
         do {
             try FileManager.default.createDirectory(at: paths.logsURL, withIntermediateDirectories: true)

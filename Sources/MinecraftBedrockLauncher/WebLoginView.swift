@@ -32,7 +32,8 @@ struct WebLoginView: NSViewRepresentable {
             onToken: onToken,
             onAccountIdentifier: onAccountIdentifier,
             onConsentAccepted: onConsentAccepted,
-            onSetupFinished: onSetupFinished
+            onSetupFinished: onSetupFinished,
+            onLoadFailed: onLoadFailed
         )
     }
 
@@ -114,6 +115,7 @@ struct WebLoginView: NSViewRepresentable {
         private let onAccountIdentifier: (String) -> Void
         private let onConsentAccepted: () -> Void
         private let onSetupFinished: () -> Void
+        private let onLoadFailed: (String) -> Void
         fileprivate weak var cookieStore: WKHTTPCookieStore?
         private var lastToken: String?
         private var lastAccountIdentifier: String?
@@ -122,12 +124,29 @@ struct WebLoginView: NSViewRepresentable {
             onToken: @escaping (String) -> Void,
             onAccountIdentifier: @escaping (String) -> Void,
             onConsentAccepted: @escaping () -> Void,
-            onSetupFinished: @escaping () -> Void
+            onSetupFinished: @escaping () -> Void,
+            onLoadFailed: @escaping (String) -> Void
         ) {
             self.onToken = onToken
             self.onAccountIdentifier = onAccountIdentifier
             self.onConsentAccepted = onConsentAccepted
             self.onSetupFinished = onSetupFinished
+            self.onLoadFailed = onLoadFailed
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            reportLoadFailure(error)
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            reportLoadFailure(error)
+        }
+
+        private func reportLoadFailure(_ error: Error) {
+            guard let error = error as? URLError, error.code != .cancelled else {
+                return
+            }
+            onLoadFailed(error.localizedDescription)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

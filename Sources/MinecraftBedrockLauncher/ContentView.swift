@@ -20,6 +20,7 @@ struct ContentView: View {
     @State var contentImportResultMessage = ""
     @State var isShowingContentImportResult = false
     @State var isProcessingQueuedContentImport = false
+    @State var contentImportStatus: String?
     @Environment(\.openSettings) var openSettings
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
@@ -75,7 +76,7 @@ struct ContentView: View {
         }
         .alert("Sign out?", isPresented: $model.showingSignOutConfirmation) {
             Button("Cancel", role: .cancel) {}
-            Button("Sign Out", role: .destructive) {
+            Button("Sign Out") {
                 model.signOut()
             }
         } message: {
@@ -111,6 +112,15 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: ContentImportOpenFileQueue.openPanelRequestedNotification)) { _ in
             presentContentImportPanel()
+        }
+        .task(id: isShowingProgress ? nil : contentImportStatus) {
+            guard contentImportStatus != nil, !isShowingProgress else {
+                return
+            }
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled {
+                contentImportStatus = nil
+            }
         }
         .onDisappear {
             contentImportConfirmation.resolve(false)

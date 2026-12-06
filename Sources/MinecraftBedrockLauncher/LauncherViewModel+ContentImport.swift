@@ -262,7 +262,7 @@ extension LauncherViewModel {
     private static func contentImportFailureReason(for error: Error) -> String {
         if let launcherError = error as? LauncherError {
             switch launcherError {
-            case .contentPackImportFailed(_, let reason):
+            case .contentPackImportFailed(_, let reason, _):
                 return reason
             default:
                 return launcherError.localizedDescription

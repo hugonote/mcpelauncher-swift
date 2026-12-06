@@ -11,6 +11,8 @@ struct GoogleLoginSheet: View {
     @State private var completionFailed = false
     @State private var settleTask: Task<Void, Never>?
     @State private var completionTask: Task<Void, Never>?
+    @State private var loadFailure: String?
+    @State private var webViewGeneration = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -53,8 +55,24 @@ struct GoogleLoginSheet: View {
                 setupFinished = true
                 completionFailed = false
                 completeAfterGoogleSettles()
+            } onLoadFailed: {
+                loadFailure = $0
             }
+            .id(webViewGeneration)
             .frame(minWidth: 520, minHeight: 560)
+            .overlay {
+                if let loadFailure {
+                    ContentUnavailableView {
+                        Label("Could Not Load Google Sign In", systemImage: "network.slash")
+                    } description: {
+                        Text(loadFailure)
+                    } actions: {
+                        Button("Retry", action: reloadSignInPage)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.background)
+                }
+            }
 
             if let loginStatusMessage {
                 HStack {
@@ -134,6 +152,16 @@ struct GoogleLoginSheet: View {
                 completionFailed = true
             }
         }
+    }
+
+    private func reloadSignInPage() {
+        cancelLogin()
+        capturedOAuthToken = ""
+        accountIdentifier = ""
+        consentAccepted = false
+        setupFinished = false
+        loadFailure = nil
+        webViewGeneration += 1
     }
 
     private func cancelLogin() {

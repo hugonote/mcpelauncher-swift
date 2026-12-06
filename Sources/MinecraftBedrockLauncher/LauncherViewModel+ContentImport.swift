@@ -229,7 +229,7 @@ extension LauncherViewModel {
         guard !warnings.isEmpty else {
             return summary
         }
-        return ([summary, "Compatibility warnings:"]
+        return ([summary, "", "Compatibility warnings:"]
             + compatibilityWarningLines(warnings, remainingText: "more compatibility warnings."))
             .joined(separator: "\n")
     }
@@ -241,7 +241,7 @@ extension LauncherViewModel {
         let warningLines = warnings
             .prefix(5)
             .map {
-                "- \(cleanMinecraftFormattingCodes($0.contentName)) requires Minecraft \($0.requiredVersion) or newer. Installed: \($0.installedVersion)."
+                "- \(ContentPackImporter.removingFormattingCodes($0.contentName)) requires Minecraft \($0.requiredVersion) or newer. Installed: \($0.installedVersion)."
             }
         let remainingCount = warnings.count - warningLines.count
         let remainingLine = remainingCount > 0 ? ["- \(remainingCount) \(remainingText)"] : []
@@ -250,7 +250,7 @@ extension LauncherViewModel {
 
     static func compatibilityWarningSentence(for warning: ContentPackCompatibilityWarning) -> String {
         [
-            "\(cleanMinecraftFormattingCodes(warning.contentName)) requires Minecraft \(warning.requiredVersion) or newer.",
+            "\(ContentPackImporter.removingFormattingCodes(warning.contentName)) requires Minecraft \(warning.requiredVersion) or newer.",
             "Installed: \(warning.installedVersion)."
         ].joined(separator: "\n")
     }
@@ -269,22 +269,5 @@ extension LauncherViewModel {
             }
         }
         return error.localizedDescription
-    }
-
-    private static func cleanMinecraftFormattingCodes(_ value: String) -> String {
-        var result = ""
-        var shouldSkipNext = false
-        for character in value {
-            if shouldSkipNext {
-                shouldSkipNext = false
-                continue
-            }
-            if character == "§" {
-                shouldSkipNext = true
-                continue
-            }
-            result.append(character)
-        }
-        return result.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

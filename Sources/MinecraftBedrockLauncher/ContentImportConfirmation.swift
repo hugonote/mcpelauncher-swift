@@ -1,6 +1,7 @@
 import Foundation
 import MinecraftBedrockLauncherCore
 import Observation
+import SwiftUI
 
 @MainActor
 @Observable
@@ -10,6 +11,21 @@ final class ContentImportConfirmation {
     private var requestID: UUID?
 
     var isPresented: Bool { continuation != nil }
+
+    var message: String {
+        let summary = warnings.count == 1
+            ? "This content requires a newer Minecraft version and may not appear in Minecraft."
+            : "These content items require a newer Minecraft version and may not appear in Minecraft."
+        if warnings.count == 1, let warning = warnings.first {
+            return [summary, "", LauncherViewModel.compatibilityWarningSentence(for: warning)].joined(separator: "\n")
+        }
+        let remainingItem = warnings.count - 5 == 1 ? "item" : "items"
+        let warningLines = LauncherViewModel.compatibilityWarningLines(
+            warnings,
+            remainingText: "more incompatible content \(remainingItem)."
+        )
+        return ([summary, ""] + warningLines).joined(separator: "\n")
+    }
 
     func confirm(_ warnings: [ContentPackCompatibilityWarning]) async -> Bool {
         let requestID = UUID()
@@ -39,5 +55,28 @@ final class ContentImportConfirmation {
         requestID = nil
         warnings = []
         pending?.resume(returning: shouldImport)
+    }
+}
+
+extension View {
+    func contentImportConfirmationAlert(_ confirmation: ContentImportConfirmation) -> some View {
+        alert(
+            confirmation.warnings.count == 1
+                ? "Minecraft content may be incompatible."
+                : "Some Minecraft content may be incompatible.",
+            isPresented: Binding(
+                get: { confirmation.isPresented },
+                set: { if !$0 { confirmation.resolve(false) } }
+            )
+        ) {
+            Button("Skip", role: .cancel) {
+                confirmation.resolve(false)
+            }
+            Button("Import Anyway", role: .destructive) {
+                confirmation.resolve(true)
+            }
+        } message: {
+            Text(confirmation.message)
+        }
     }
 }

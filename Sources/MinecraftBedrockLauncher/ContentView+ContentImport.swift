@@ -144,25 +144,7 @@ extension ContentView {
             }
             .fileDialogMessage("Choose Minecraft Bedrock content files to import.")
             .fileDialogConfirmationLabel("Import")
-            .alert(
-                contentImportConfirmation.warnings.count == 1
-                    ? "Minecraft content may be incompatible"
-                    : "Some Minecraft content may be incompatible",
-                isPresented: Binding(
-                    get: { contentImportConfirmation.isPresented },
-                    set: { if !$0 { contentImportConfirmation.resolve(false) } }
-                )
-            ) {
-                Button("Skip", role: .cancel) {
-                    contentImportConfirmation.resolve(false)
-                }
-                Button("Import Anyway", role: .destructive) {
-                    contentImportConfirmation.resolve(true)
-                }
-            } message: {
-                Text(incompatibleContentMessage(for: contentImportConfirmation.warnings))
-            }
-            .dialogSeverity(.critical)
+            .contentImportConfirmationAlert(contentImportConfirmation)
     }
 
     private func appendQueuedContentFilesToActiveImport() -> Bool {

@@ -36,8 +36,18 @@ public struct ContentPackCompatibilityWarning: Equatable, Sendable {
     }
 }
 
-public struct ContentPackImporter: @unchecked Sendable {
-    private let fileManager: FileManager
+public struct InstalledContentPack: Equatable, Identifiable, Sendable {
+    public var id: String { directoryURL.path }
+
+    public var kind: ContentPackImportResult.Kind
+    public var name: String
+    public var directoryURL: URL
+    public var iconURL: URL?
+    public var compatibilityWarning: ContentPackCompatibilityWarning?
+}
+
+public struct ContentPackImporter: Sendable {
+    private var fileManager: FileManager { .default }
     private let processRunner: ProcessRunning
     private static let usableUnzipStatuses: Set<Int32> = [0, 1, 11]
 
@@ -46,6 +56,13 @@ public struct ContentPackImporter: @unchecked Sendable {
     ) {
         self.processRunner = processRunner
     }
+
+    public static func removingFormattingCodes(_ name: String) -> String {
+        name.replacing(#/§.?/#, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static let unpackFailureReason =
+        "The file could not be unpacked. It may be damaged or not a Minecraft content file."
 
     public static func isSupportedContentURL(_ url: URL) -> Bool {
         ContentFileType(fileURL: url) != nil
@@ -92,6 +109,32 @@ public struct ContentPackImporter: @unchecked Sendable {
                 installedVersion: installedVersion,
                 missingManifestReason: "No manifest.json files were found."
             )
+        }
+    }
+
+    public func installedPacks(paths: AppPaths, installedVersion: InstalledVersion? = nil) -> [InstalledContentPack] {
+        let folders = [PackKind.resource, .behavior, .skin].map { ($0.directoryName, $0.resultKind, "pack_icon.png") }
+            + [("world_templates", .worldTemplate, "world_icon.jpeg")]
+        return folders.flatMap { folderName, kind, iconName in
+            return fileManager
+                .subdirectories(of: paths.minecraftMojangURL.appendingPathComponent(folderName, isDirectory: true))
+                .map { url in
+                    let iconURL = url.appendingPathComponent(iconName, isDirectory: false)
+                    let manifest = try? readManifest(at: url)
+                    let name = [manifest?.header.name ?? "", url.lastPathComponent]
+                        .map(Self.removingFormattingCodes)
+                        .first { !$0.isEmpty }
+                    return InstalledContentPack(
+                        kind: kind,
+                        name: name ?? url.lastPathComponent,
+                        directoryURL: url,
+                        iconURL: fileManager.fileExists(atPath: iconURL.path) ? iconURL : nil,
+                        compatibilityWarning: manifest.flatMap {
+                            compatibilityWarning(for: $0, installedVersion: installedVersion)
+                        }
+                    )
+                }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         }
     }
 

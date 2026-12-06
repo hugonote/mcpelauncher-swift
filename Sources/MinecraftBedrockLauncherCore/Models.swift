@@ -17,7 +17,7 @@ public struct InstalledVersion: Codable, Equatable, Hashable, Identifiable, Send
     }
 }
 
-public enum DownloadPhase: String, Codable, Equatable, Sendable {
+public enum DownloadPhase: Equatable, Sendable {
     case idle
     case authenticating
     case fetchingLatest
@@ -28,8 +28,7 @@ public enum DownloadPhase: String, Codable, Equatable, Sendable {
     case failed
 }
 
-public struct DownloadState: Codable, Equatable, Identifiable, Sendable {
-    public var id: UUID
+public struct DownloadState: Equatable, Sendable {
     public var versionName: String?
     public var progress: Double
     public var phase: DownloadPhase
@@ -41,7 +40,6 @@ public struct DownloadState: Codable, Equatable, Identifiable, Sendable {
     public var etaSeconds: Double?
 
     public init(
-        id: UUID = UUID(),
         versionName: String? = nil,
         progress: Double = 0,
         phase: DownloadPhase = .idle,
@@ -52,7 +50,6 @@ public struct DownloadState: Codable, Equatable, Identifiable, Sendable {
         speedBytesPerSecond: Double? = nil,
         etaSeconds: Double? = nil
     ) {
-        self.id = id
         self.versionName = versionName
         self.progress = progress
         self.phase = phase
@@ -65,7 +62,7 @@ public struct DownloadState: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-public struct DownloadProgress: Codable, Equatable, Sendable {
+public struct DownloadProgress: Equatable, Sendable {
     public var bytesReceived: Int64
     public var totalBytes: Int64?
     public var speedBytesPerSecond: Double?
@@ -100,7 +97,7 @@ public struct DownloadProgress: Codable, Equatable, Sendable {
     }
 }
 
-public enum RuntimePhase: String, Codable, Equatable, Sendable {
+public enum RuntimePhase: Equatable, Sendable {
     case missing
     case checking
     case downloading
@@ -109,7 +106,7 @@ public enum RuntimePhase: String, Codable, Equatable, Sendable {
     case failed
 }
 
-public struct RuntimeState: Codable, Equatable, Sendable {
+public struct RuntimeState: Equatable, Sendable {
     public var phase: RuntimePhase
     public var version: String?
     public var detail: String?
@@ -143,7 +140,7 @@ public struct RuntimeState: Codable, Equatable, Sendable {
     }
 }
 
-public struct RuntimeRelease: Codable, Equatable, Sendable {
+public struct RuntimeRelease: Equatable, Sendable {
     public var version: String
     public var assetName: String
     public var downloadURL: URL

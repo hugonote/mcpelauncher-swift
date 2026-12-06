@@ -41,7 +41,7 @@ extension LauncherViewModel {
             let launcher = RuntimeLauncher(processRunner: processRunner)
             let credentialsHelperDirectory = credentialsHelperURL().deletingLastPathComponent()
             let googleCredential = try loadStoredCredentialIfNeeded()
-            let logURL = captureLog ? launchLogURL(for: selectedVersion) : nil
+            let logURL = captureLog ? logURL(named: "launch-\(selectedVersion.versionName)") : nil
             let dataPath = paths.minecraftDataURL
             let cachePath = dataPath
             try applyRuntimeClientPreferences(dataPath: dataPath)
@@ -127,7 +127,9 @@ extension LauncherViewModel {
                 detail: "Preparing first launch"
             )
 
-            let warmUpLogURL = captureLog ? firstLaunchWarmUpLogURL(for: version, attempt: attempt) : nil
+            let warmUpLogURL = captureLog
+                ? logURL(named: "first-launch-warmup-\(version.versionName)", suffix: "-attempt-\(attempt)")
+                : nil
             lastWarmUpLogURL = warmUpLogURL
             let result = try await runOffMain {
                 try launcher.warmUpFirstLaunch(
@@ -191,17 +193,7 @@ extension LauncherViewModel {
         return Bundle.main.url(forResource: iconName, withExtension: "icns")
     }
 
-    private func launchLogURL(for version: InstalledVersion) -> URL {
-        let stamp = ISO8601DateFormatter()
-            .string(from: Date())
-            .replacingOccurrences(of: ":", with: "-")
-        return paths.logsURL.appendingPathComponent(
-            "launch-\(version.versionName)-\(stamp).log",
-            isDirectory: false
-        )
-    }
-
-    private func firstLaunchWarmUpLogURL(for version: InstalledVersion, attempt: Int? = nil) -> URL {
+    private func logURL(named name: String, suffix: String = "") -> URL {
         let stamp = ISO8601DateFormatter()
             .string(from: Date())
             .replacingOccurrences(of: ":", with: "-")

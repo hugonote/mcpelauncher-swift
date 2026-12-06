@@ -298,27 +298,8 @@ public struct RuntimeManager: Sendable {
         }
     }
 
-    private func copyRuntimeContents(from sourceURL: URL, to destinationURL: URL) throws {
-        if sourceURL.lastPathComponent.hasSuffix(".app") {
-            try copyRuntimeFromAppBundle(sourceURL, to: destinationURL)
-            return
-        }
-
-        let contents = try fileManager.contentsOfDirectory(
-            at: sourceURL,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        )
-        for item in contents {
-            try copyItemReplacingExisting(
-                from: item,
-                to: destinationURL.appendingPathComponent(item.lastPathComponent)
-            )
-        }
-    }
-
-    private func validateRuntime(at url: URL) throws {
-        _ = try RuntimeLauncher(fileManager: fileManager, processRunner: processRunner).runtimeExecutable(in: url)
+    func validateRuntime(at url: URL) throws {
+        _ = try RuntimeLauncher().runtimeExecutable(in: url)
         guard hasLauncherDataFiles(at: url) else {
             throw LauncherError.runtimeInstallFailed("Runtime did not contain mcpelauncher Android shim libraries.")
         }
@@ -436,55 +417,14 @@ public struct RuntimeManager: Sendable {
     }
 
     private func sha256(of fileURL: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: fileURL)
-        defer {
-            try? handle.close()
-        }
-
-        var hasher = SHA256()
-        while true {
-            let chunk = try handle.read(upToCount: 4 * 1024 * 1024) ?? Data()
-            if chunk.isEmpty {
-                break
-            }
-            hasher.update(data: chunk)
-        }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        SHA256.hash(data: try Data(contentsOf: fileURL, options: .alwaysMapped))
+            .map { String(format: "%02x", $0) }
+            .joined()
     }
 
     static func selectRuntimeAsset(from assets: [GitHubAsset]) -> GitHubAsset? {
         let dmgAssets = assets.filter { $0.name.lowercased().hasSuffix(".dmg") }
-        let preferred = dmgAssets
-            .filter {
-                $0.name.contains("macOS-x86_64-0.2.") && $0.name.contains("macOS_10.13.0")
-            }
-            .max {
-                runtimeBuildNumber(from: $0.name) < runtimeBuildNumber(from: $1.name)
-            }
-        if let preferred {
-            return preferred
-        }
-        return dmgAssets
-            .filter { $0.name.contains("macOS_10.13.0") }
-            .max {
-                runtimeBuildNumber(from: $0.name) < runtimeBuildNumber(from: $1.name)
-            } ?? dmgAssets.max {
-                runtimeBuildNumber(from: $0.name) < runtimeBuildNumber(from: $1.name)
-            }
-    }
-
-    static func runtimeBuildNumber(from assetName: String) -> Int {
-        let pattern = #"-0\.[0-9]\.(\d+)_macOS"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(
-                in: assetName,
-                range: NSRange(assetName.startIndex..<assetName.endIndex, in: assetName)
-              ),
-              let range = Range(match.range(at: 1), in: assetName),
-              let value = Int(assetName[range]) else {
-            return 0
-        }
-        return value
+        return dmgAssets.first { $0.name.contains("macOS-x86_64-0.2.") } ?? dmgAssets.first
     }
 
     static func runtimeReleases(from releases: [GitHubRelease]) -> [RuntimeRelease] {

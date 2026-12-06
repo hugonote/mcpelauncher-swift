@@ -55,40 +55,27 @@ final class RuntimeProcessGroupSupervisorTests: XCTestCase {
         ])
     }
 
-    func testSupervisorSkipsKillGracePeriodWhenRuntimeGroupNoLongerExists() {
+    func testSupervisorRunsExitHandlerAndSkipsKillGracePeriodWhenRuntimeGroupNoLongerExists() {
         let system = MockRuntimeProcessGroupSupervisionSystem(processIdentifiers: [[]])
         let supervisor = RuntimeProcessGroupSupervisor(system: system)
-
-        supervisor.supervise(
-            runtimeProcessID: 70,
-            runtimeProcessGroupID: 70,
-            runtimeExecutablePath: "/Runtime/bin/mcpelauncher-client"
-        )
-
-        XCTAssertEqual(system.waitedProcessIdentifiers, [70])
-        XCTAssertEqual(system.sleepIntervals, [1])
-        XCTAssertTrue(system.signals.isEmpty)
-        XCTAssertEqual(system.processGroupSignals, [
-            GroupSignal(processGroupID: 70, value: SIGTERM)
-        ])
-    }
-
-    func testSupervisorRunsExitHandlerBeforeWaitingForResidualProcesses() {
-        let system = MockRuntimeProcessGroupSupervisionSystem(processIdentifiers: [[]])
-        let supervisor = RuntimeProcessGroupSupervisor(system: system)
-        var didRunExitHandler = false
+        var sleepsBeforeExitHandler: [TimeInterval]?
 
         supervisor.supervise(
             runtimeProcessID: 70,
             runtimeProcessGroupID: 70,
             runtimeExecutablePath: "/Runtime/bin/mcpelauncher-client",
             onRuntimeExit: {
-                didRunExitHandler = true
+                sleepsBeforeExitHandler = system.sleepIntervals
             }
         )
 
-        XCTAssertTrue(didRunExitHandler)
+        XCTAssertEqual(sleepsBeforeExitHandler, [])
+        XCTAssertEqual(system.waitedProcessIdentifiers, [70])
         XCTAssertEqual(system.sleepIntervals, [1])
+        XCTAssertTrue(system.signals.isEmpty)
+        XCTAssertEqual(system.processGroupSignals, [
+            GroupSignal(processGroupID: 70, value: SIGTERM)
+        ])
     }
 }
 

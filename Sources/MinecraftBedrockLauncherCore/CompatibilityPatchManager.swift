@@ -307,28 +307,6 @@ struct ModDBVersion: Codable, Equatable, Sendable {
         extraVersions + provides.values.flatMap(\.extraVersions)
     }
 
-    enum CodingKeys: String, CodingKey {
-        case version
-        case assets
-        case minecraft
-        case extraVersions
-        case provides
-    }
-
-    init(
-        version: String,
-        assets: [String: String],
-        minecraft: String? = nil,
-        extraVersions: [ModDBExtraVersion] = [],
-        provides: [String: ModDBProvidedVersions] = [:]
-    ) {
-        self.version = version
-        self.assets = assets
-        self.minecraft = minecraft
-        self.extraVersions = extraVersions
-        self.provides = provides
-    }
-
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         version = try container.decode(String.self, forKey: .version)

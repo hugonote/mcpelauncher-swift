@@ -41,11 +41,6 @@ public enum GoogleCredentialFileTransfer {
             return
         }
 
-        if delay <= 0 {
-            removeCredentialFile(at: fileURL, fileManager: fileManager)
-            return
-        }
-
         let directoryPath = fileURL.deletingLastPathComponent().path
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")

@@ -193,21 +193,12 @@ extension ContentView {
 
     private var titleIcon: some View {
         ZStack(alignment: .bottomTrailing) {
-            if shouldUseBedrockIcon {
-                if let image = Bundle.launcherResources?.image(
-                    forResource: "cut-bedrock-launcher-icon-foreground-transparent"
-                ) {
-                    Image(nsImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 60, height: 60)
-                        .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
-                } else {
-                    Image(systemName: titleIconName)
-                        .font(.system(size: 44))
-                        .foregroundStyle(titleIconColor)
-                        .frame(width: 56, height: 56)
-                }
+            if shouldUseBedrockIcon, let image = Self.bedrockIcon {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 60, height: 60)
+                    .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
             } else {
                 Image(systemName: titleIconName)
                     .font(.system(size: 44))
@@ -344,12 +335,7 @@ extension ContentView {
     }
 
     var isRuntimeUpdateWork: Bool {
-        switch model.runtimeState.phase {
-        case .downloading, .installing:
-            return model.runtimeState.version != nil
-        case .missing, .checking, .ready, .failed:
-            return false
-        }
+        isRuntimeDownloadWork && model.runtimeState.version != nil
     }
 
     private var titleIconBadge: TitleIconBadge? {
@@ -370,14 +356,7 @@ extension ContentView {
         case .downloading, .extracting, .preparingFirstLaunch:
             return true
         case .idle, .authenticating, .fetchingLatest, .installed, .failed:
-            break
-        }
-
-        switch model.runtimeState.phase {
-        case .downloading, .installing:
-            return true
-        case .missing, .checking, .ready, .failed:
-            return false
+            return isRuntimeDownloadWork
         }
     }
 

@@ -31,10 +31,7 @@ extension LauncherViewModel {
             defer { isDeletingData = false }
             let dataURL = paths.minecraftDataURL
             try await runOffMain {
-                if FileManager.default.fileExists(atPath: dataURL.path) {
-                    try FileManager.default.removeItem(at: dataURL)
-                }
-                try FileManager.default.createDirectory(at: dataURL, withIntermediateDirectories: true)
+                try FileManager.default.replaceDirectory(at: dataURL)
             }
             errorText = nil
             updateWarningText = nil

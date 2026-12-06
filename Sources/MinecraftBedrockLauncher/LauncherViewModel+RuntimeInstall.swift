@@ -9,10 +9,7 @@ extension LauncherViewModel {
             defer { isDeletingRuntime = false }
             let runtimeURL = paths.runtimeURL
             try await runOffMain {
-                if FileManager.default.fileExists(atPath: runtimeURL.path) {
-                    try FileManager.default.removeItem(at: runtimeURL)
-                }
-                try FileManager.default.createDirectory(at: runtimeURL, withIntermediateDirectories: true)
+                try FileManager.default.replaceDirectory(at: runtimeURL)
             }
             runtimeState = RuntimeState(phase: .missing, detail: "Runtime is not installed.")
             errorText = nil
@@ -150,8 +147,7 @@ extension LauncherViewModel {
         guard canDownloadRuntime else {
             return
         }
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
-        let coordinator = RuntimeInstallCoordinator(manager: manager)
+        let manager = runtimeManager
         let updateID = UUID()
         activeRuntimeUpdateID = updateID
         stopRuntimeSkipDelay()

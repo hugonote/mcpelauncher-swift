@@ -79,19 +79,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         }
 
         switch fileType {
-        case .world:
-            let rootURL = normalizedRoot(in: extractURL)
-            if isWorldRoot(rootURL) {
-                return [try importWorld(from: rootURL, sourceURL: fileURL, paths: paths)]
-            }
-            return try importPacks(
-                from: extractURL,
-                sourceURL: fileURL,
-                paths: paths,
-                installedVersion: installedVersion,
-                missingManifestReason: "level.dat was not found, and no content pack manifest.json files were found."
-            )
-        case .worldTemplate:
+        case .world, .worldTemplate:
             let rootURL = normalizedRoot(in: extractURL)
             if isWorldRoot(rootURL) {
                 return [try importWorldTemplate(from: rootURL, sourceURL: fileURL, paths: paths)]
@@ -202,29 +190,23 @@ public struct ContentPackImporter: @unchecked Sendable {
         )
     }
 
-    private func importWorld(from rootURL: URL, sourceURL: URL, paths: AppPaths) throws -> ContentPackImportResult {
-        guard isWorldRoot(rootURL) else {
-            throw LauncherError.contentPackImportFailed(sourceURL, reason: "level.dat was not found.")
-        }
-        let name = try worldName(at: rootURL) ?? rootURL.lastPathComponent
-        let containerURL = paths.minecraftMojangURL.appendingPathComponent("minecraftWorlds", isDirectory: true)
+    private func importWorld(from rootURL: URL, paths: AppPaths, asTemplate: Bool) throws -> ContentPackImportResult {
+        let name = fileManager.minecraftWorldName(at: rootURL)
+        let containerURL = asTemplate
+            ? paths.minecraftMojangURL.appendingPathComponent("world_templates", isDirectory: true)
+            : paths.minecraftWorldsURL
         let destinationURL = try uniqueDestinationURL(in: containerURL, preferredName: name)
-        try copyDirectoryReplacingExisting(from: rootURL, to: destinationURL)
-        return ContentPackImportResult(sourceURL: sourceURL, destinationURL: destinationURL, kind: .world, name: name)
+        try fileManager.moveItem(at: rootURL, to: destinationURL)
+        return ContentPackImportResult(
+            kind: asTemplate ? .worldTemplate : .world,
+            name: name
+        )
     }
 
-    private func importWorldTemplate(from rootURL: URL, sourceURL: URL, paths: AppPaths) throws -> ContentPackImportResult {
-        guard isWorldRoot(rootURL) else {
-            throw LauncherError.contentPackImportFailed(sourceURL, reason: "level.dat was not found.")
+    private func findPackRoots(in rootURL: URL) -> [URL] {
+        if hasManifest(rootURL) {
+            return [rootURL]
         }
-        let name = try worldName(at: rootURL) ?? rootURL.lastPathComponent
-        let containerURL = paths.minecraftMojangURL.appendingPathComponent("world_templates", isDirectory: true)
-        let destinationURL = try destinationURL(in: containerURL, preferredName: name, uuid: nil)
-        try copyDirectoryReplacingExisting(from: rootURL, to: destinationURL)
-        return ContentPackImportResult(sourceURL: sourceURL, destinationURL: destinationURL, kind: .worldTemplate, name: name)
-    }
-
-    private func findPackRoots(in rootURL: URL) throws -> [URL] {
         guard let enumerator = fileManager.enumerator(
             at: rootURL,
             includingPropertiesForKeys: [.isDirectoryKey],

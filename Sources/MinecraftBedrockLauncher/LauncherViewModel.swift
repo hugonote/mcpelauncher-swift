@@ -170,6 +170,19 @@ final class LauncherViewModel: ObservableObject {
     var pendingContentImportURLs: [URL] = []
     var completedContentImportFileCount = 0
     var didLoadRuntimeReleases = false
+    var isLoadingRuntimeReleases = false
+
+    var idleDownloadState: DownloadState {
+        latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
+    }
+
+    var compatibilityPatchManager: CompatibilityPatchManager {
+        CompatibilityPatchManager(paths: paths)
+    }
+
+    var runtimeManager: RuntimeManager {
+        RuntimeManager(paths: paths)
+    }
 
     var canDownloadRuntime: Bool {
         selectedVersion != nil || hasVerifiedMinecraftAccess

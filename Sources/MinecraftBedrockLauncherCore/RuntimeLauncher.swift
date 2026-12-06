@@ -15,13 +15,9 @@ public struct RuntimeLauncher: @unchecked Sendable {
     private let fileManager: FileManager
     private let processRunner: ProcessRunning
     private let applicationLauncher: any RuntimeApplicationLaunching
-    private let detachedCredentialCleanupDelay: TimeInterval
 
     public init(
-        fileManager: FileManager = .default,
-        processRunner: ProcessRunning = FoundationProcessRunner(),
-        applicationLauncher: any RuntimeApplicationLaunching = NSWorkspaceRuntimeApplicationLauncher(),
-        detachedCredentialCleanupDelay: TimeInterval = 120
+        applicationLauncher: any RuntimeApplicationLaunching = NSWorkspaceRuntimeApplicationLauncher()
     ) {
         self.fileManager = fileManager
         self.processRunner = processRunner
@@ -69,12 +65,11 @@ public struct RuntimeLauncher: @unchecked Sendable {
             _ = try writeDetachedLaunchLog(
                 command,
                 logURL: logURL,
-                capturesProcessOutput: capturesProcessOutput,
-                appBundleURL: clientAppBundle.appURL
+                appBundleURL: clientAppBundle
             )
             do {
                 try applicationLauncher.launchApplication(
-                    at: clientAppBundle.appURL,
+                    at: clientAppBundle,
                     arguments: command.arguments,
                     environment: environment
                 )
@@ -191,12 +186,14 @@ public struct RuntimeLauncher: @unchecked Sendable {
         group.wait()
 
         let text = outputTail.text()
-        try writeWarmUpLaunchLog(
-            command: command,
-            status: process.terminationStatus,
-            output: text,
-            logURL: logURL
-        )
+        if let logURL {
+            try writeLaunchLog(
+                command,
+                to: logURL,
+                status: "warmup \(process.terminationStatus)",
+                output: Self.redactedText(text)
+            )
+        }
 
         if Self.didLoadPairIP(text), fileManager.fileExists(atPath: tokenURL.path) {
             return .loadedPairIP
@@ -360,7 +357,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         runtimePath: URL,
         clientWrapperExecutableURL: URL,
         iconURL: URL?
-    ) throws -> ClientAppBundle {
+    ) throws -> URL {
         let appURL = runtimeClientAppBundleURL(in: runtimePath)
         let contentsURL = appURL.appendingPathComponent("Contents", isDirectory: true)
         let macOSURL = contentsURL.appendingPathComponent("MacOS", isDirectory: true)
@@ -417,21 +414,14 @@ public struct RuntimeLauncher: @unchecked Sendable {
         guard let logURL else {
             return nil
         }
-        let outputNote = appBundleURL == nil ? "" : "captured by mcpelauncher-client-wrapper\n"
-        let appBundleText = appBundleURL.map { "app bundle: \($0.path)\n" } ?? ""
-        let text = """
-        executable: \(command.executableURL.path)
-        \(appBundleText)arguments: \(command.arguments.joined(separator: " "))
-        cwd: \(command.currentDirectoryURL.path)
-        status: detached
-
-        stdout/stderr:
-        \(outputNote)
-        """
-        try fileManager.createDirectory(at: logURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try text.write(to: logURL, atomically: true, encoding: .utf8)
-        try fileManager.setAttributes([.posixPermissions: NSNumber(value: 0o600)], ofItemAtPath: logURL.path)
-        guard capturesProcessOutput, appBundleURL == nil else {
+        try writeLaunchLog(
+            command,
+            to: logURL,
+            appBundleURL: appBundleURL,
+            status: "detached",
+            output: appBundleURL == nil ? "" : "captured by mcpelauncher-client-wrapper\n"
+        )
+        guard appBundleURL == nil else {
             return nil
         }
         let handle = try FileHandle(forWritingTo: logURL)
@@ -439,23 +429,22 @@ public struct RuntimeLauncher: @unchecked Sendable {
         return handle
     }
 
-    private func writeWarmUpLaunchLog(
-        command: LaunchCommand,
-        status: Int32,
-        output: String,
-        logURL: URL?
+    private func writeLaunchLog(
+        _ command: LaunchCommand,
+        to logURL: URL,
+        appBundleURL: URL? = nil,
+        status: String,
+        output: String
     ) throws {
-        guard let logURL else {
-            return
-        }
+        let appBundleText = appBundleURL.map { "app bundle: \($0.path)\n" } ?? ""
         let text = """
         executable: \(command.executableURL.path)
-        arguments: \(command.arguments.joined(separator: " "))
+        \(appBundleText)arguments: \(command.arguments.joined(separator: " "))
         cwd: \(command.currentDirectoryURL.path)
-        status: warmup \(status)
+        status: \(status)
 
         stdout/stderr:
-        \(Self.redactedText(output))
+        \(output)
         """
         try fileManager.createDirectory(at: logURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try text.write(to: logURL, atomically: true, encoding: .utf8)

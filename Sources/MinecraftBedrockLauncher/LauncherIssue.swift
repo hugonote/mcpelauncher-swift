@@ -21,13 +21,6 @@ enum LauncherIssue: Equatable {
             return
         }
 
-        let nsError = error as NSError
-        if nsError.domain == NSURLErrorDomain,
-           let issue = Self.issue(forURLErrorCode: URLError.Code(rawValue: nsError.code)) {
-            self = issue
-            return
-        }
-
         if let launcherError = error as? LauncherError {
             self = Self.issue(for: launcherError)
             return

@@ -13,13 +13,10 @@ public struct RuntimeManager: Sendable {
 
     public init(
         paths: AppPaths,
-        processRunner: ProcessRunning = FoundationProcessRunner(),
-        fileManager: FileManager = .default
+        processRunner: ProcessRunning = FoundationProcessRunner()
     ) {
         self.paths = paths
         self.processRunner = processRunner
-        self.fileManager = fileManager
-        self.encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     }
 
     public func installedMetadata() -> RuntimeMetadata? {
@@ -30,7 +27,7 @@ public struct RuntimeManager: Sendable {
     }
 
     public func hasInstalledRuntime(version: String? = nil) -> Bool {
-        guard (try? RuntimeLauncher(fileManager: fileManager, processRunner: processRunner)
+        guard (try? RuntimeLauncher()
             .runtimeExecutable(in: paths.runtimeURL)) != nil else {
             return false
         }
@@ -38,36 +35,7 @@ public struct RuntimeManager: Sendable {
     }
 
     public func resolveLatestRelease() async throws -> RuntimeRelease {
-        if let manifestOverride = ProcessInfo.processInfo.environment["MCPELAUNCHER_RUNTIME_MANIFEST_URL"],
-           !manifestOverride.isEmpty,
-           let url = URL(string: manifestOverride) {
-            return try await resolveRuntimeManifest(url)
-        }
-
-        if let override = ProcessInfo.processInfo.environment["MCPELAUNCHER_RUNTIME_ARCHIVE_URL"],
-           !override.isEmpty,
-           let url = URL(string: override) {
-            return RuntimeRelease(
-                version: ProcessInfo.processInfo.environment["MCPELAUNCHER_RUNTIME_VERSION"] ?? "override",
-                assetName: url.lastPathComponent,
-                downloadURL: url,
-                sha256: ProcessInfo.processInfo.environment["MCPELAUNCHER_RUNTIME_SHA256"]
-            )
-        }
-
-        do {
-            return try await resolveRuntimeManifest(Self.defaultRuntimeManifestURL)
-        } catch {
-            return try await resolveUpstreamRelease()
-        }
-    }
-
-    public func resolveUpstreamRelease() async throws -> RuntimeRelease {
-        do {
-            return try await resolveRelease(Self.stableReleaseAPIURL)
-        } catch {
-            return try await resolveRelease(Self.defaultReleaseAPIURL)
-        }
+        return try await resolveRelease(Self.stableReleaseAPIURL)
     }
 
     public func resolveRelease(version: String) async throws -> RuntimeRelease {
@@ -103,7 +71,6 @@ public struct RuntimeManager: Sendable {
         let tempRoot = fileManager.temporaryDirectory
             .appendingPathComponent("MinecraftBedrockRuntime-\(UUID().uuidString)", isDirectory: true)
         let downloadURL = tempRoot.appendingPathComponent(release.assetName, isDirectory: false)
-        let extractURL = tempRoot.appendingPathComponent("extract", isDirectory: true)
         let mountURL = tempRoot.appendingPathComponent("mount", isDirectory: true)
         let stagingURL = paths.baseURL.appendingPathComponent("Runtime.installing", isDirectory: true)
         try fileManager.createDirectory(at: tempRoot, withIntermediateDirectories: true)
@@ -111,20 +78,11 @@ public struct RuntimeManager: Sendable {
             try? fileManager.removeItem(at: tempRoot)
         }
 
-        if fileManager.fileExists(atPath: downloadURL.path) {
-            try fileManager.removeItem(at: downloadURL)
-        }
-        if release.downloadURL.isFileURL {
-            try fileManager.copyItem(at: release.downloadURL, to: downloadURL)
-        } else {
-            do {
-                try await download(release.downloadURL, to: downloadURL, expectedSize: release.size, progress: progress)
-            } catch {
-                if fileManager.fileExists(atPath: downloadURL.path) {
-                    try fileManager.removeItem(at: downloadURL)
-                }
-                try await download(release.downloadURL, to: downloadURL, expectedSize: release.size, progress: progress)
-            }
+        do {
+            try await download(release.downloadURL, to: downloadURL, expectedSize: release.size, progress: progress)
+        } catch {
+            try fileManager.removeItemIfPresent(at: downloadURL)
+            try await download(release.downloadURL, to: downloadURL, expectedSize: release.size, progress: progress)
         }
 
         if let expected = release.sha256?.lowercased(), !expected.isEmpty {
@@ -134,12 +92,8 @@ public struct RuntimeManager: Sendable {
             }
         }
 
-        try replaceDirectory(at: stagingURL)
-        if downloadURL.pathExtension.lowercased() == "dmg" {
-            try installRuntimeFromDMG(downloadURL, mountURL: mountURL, stagingURL: stagingURL)
-        } else {
-            try installRuntimeFromArchive(downloadURL, extractURL: extractURL, stagingURL: stagingURL)
-        }
+        try fileManager.replaceDirectory(at: stagingURL)
+        try installRuntimeFromDMG(downloadURL, mountURL: mountURL, stagingURL: stagingURL)
 
         try validateRuntime(at: stagingURL)
         let metadata = RuntimeMetadata(
@@ -174,23 +128,7 @@ public struct RuntimeManager: Sendable {
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw LauncherError.runtimeInstallFailed("GitHub release lookup returned HTTP \(http.statusCode) for \(url.absoluteString).")
         }
-        return try decoder.decode(T.self, from: data)
-    }
-
-    private func resolveRuntimeManifest(_ url: URL) async throws -> RuntimeRelease {
-        let data: Data
-        if url.isFileURL {
-            data = try Data(contentsOf: url)
-        } else {
-            let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-            let (networkData, response) = try await URLSession.shared.data(for: request)
-            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                throw LauncherError.runtimeInstallFailed("Runtime manifest lookup returned HTTP \(http.statusCode) for \(url.absoluteString).")
-            }
-            data = networkData
-        }
-        let manifest = try decoder.decode(RuntimeReleaseManifest.self, from: data)
-        return try Self.runtimeRelease(from: manifest, manifestURL: url)
+        return try JSONDecoder().decode(T.self, from: data)
     }
 
     private func resolveRelease(_ apiURL: URL) async throws -> RuntimeRelease {
@@ -383,37 +321,6 @@ public struct RuntimeManager: Sendable {
         throw LauncherError.runtimeInstallFailed("Downloaded runtime did not contain a .app bundle.")
     }
 
-    private func findRuntimeRoot(in directoryURL: URL) throws -> URL? {
-        if hasRuntime(at: directoryURL) {
-            return directoryURL
-        }
-        guard let enumerator = fileManager.enumerator(
-            at: directoryURL,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles]
-        ) else {
-            throw LauncherError.runtimeInstallFailed("Could not enumerate \(directoryURL.path).")
-        }
-
-        for case let url as URL in enumerator {
-            guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey]),
-                  values.isDirectory == true else {
-                continue
-            }
-            if hasRuntime(at: url) {
-                return url
-            }
-        }
-        return nil
-    }
-
-    private func replaceDirectory(at url: URL) throws {
-        if fileManager.fileExists(atPath: url.path) {
-            try fileManager.removeItem(at: url)
-        }
-        try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
-    }
-
     private func replaceInstalledRuntime(with stagingURL: URL) throws {
         if fileManager.fileExists(atPath: paths.runtimeURL.path) {
             try fileManager.removeItem(at: paths.runtimeURL)
@@ -439,6 +346,7 @@ public struct RuntimeManager: Sendable {
                     && !$0.prerelease
                     && !$0.tagName.localizedCaseInsensitiveContains("nightly")
                     && !$0.tagName.hasPrefix("v1.17.0-")
+                    && $0.tagName.compare("v0.9.1", options: .numeric) != .orderedAscending
             }
             .compactMap(runtimeRelease(from:))
             .sorted { $0.version.compare($1.version, options: .numeric) == .orderedDescending }
@@ -458,19 +366,6 @@ public struct RuntimeManager: Sendable {
         )
     }
 
-    static func runtimeRelease(from manifest: RuntimeReleaseManifest, manifestURL: URL) throws -> RuntimeRelease {
-        let baseURL = manifestURL.deletingLastPathComponent()
-        guard let downloadURL = URL(string: manifest.downloadURL, relativeTo: baseURL)?.absoluteURL else {
-            throw LauncherError.runtimeInstallFailed("Runtime manifest contains an invalid downloadURL.")
-        }
-        return RuntimeRelease(
-            version: manifest.version,
-            assetName: manifest.assetName ?? downloadURL.lastPathComponent,
-            downloadURL: downloadURL,
-            sha256: manifest.sha256,
-            size: manifest.size
-        )
-    }
 }
 
 private final class RuntimeFileDownloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {

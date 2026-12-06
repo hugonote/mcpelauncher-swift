@@ -103,15 +103,6 @@ enum LauncherIssue: Equatable {
     }
 
     private static func issue(forMessage message: String) -> LauncherIssue {
-        if message.localizedCaseInsensitiveContains("download stalled") {
-            return .downloadStalled
-        }
-        if message.localizedCaseInsensitiveContains("download did not start") {
-            return .downloadDidNotStart
-        }
-        if message.localizedCaseInsensitiveContains("minecraft is not purchased") {
-            return .minecraftNotOwned
-        }
         if isBundledHelperMissing(message) {
             return .bundledHelperMissing
         }

@@ -14,8 +14,8 @@ public final class InstalledVersionRegistry: @unchecked Sendable {
         self.decoder = JSONDecoder()
     }
 
-    public convenience init(paths: AppPaths, fileManager: FileManager = .default) {
-        self.init(registryURL: paths.installedVersionsURL, fileManager: fileManager)
+    public init(paths: AppPaths) {
+        self.registryURL = paths.installedVersionsURL
     }
 
     public func load() throws -> [InstalledVersion] {

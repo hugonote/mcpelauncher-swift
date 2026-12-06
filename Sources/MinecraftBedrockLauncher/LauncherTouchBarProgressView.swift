@@ -24,8 +24,6 @@ final class LauncherTouchBarProgressView: NSView {
     func apply(_ state: LauncherTouchBarState) {
         percentLabel.stringValue = state.progressPercentText ?? ""
         detailLabel.stringValue = state.progressDetailText ?? ""
-        percentLabel.isHidden = false
-        detailLabel.isHidden = false
 
         if let progress = state.progress {
             progressIndicator.isIndeterminate = false
@@ -35,9 +33,6 @@ final class LauncherTouchBarProgressView: NSView {
             progressIndicator.isIndeterminate = true
             progressIndicator.startAnimation(nil)
         }
-
-        setFrameSize(intrinsicContentSize)
-        invalidateIntrinsicContentSize()
     }
 
     private func setupView() {

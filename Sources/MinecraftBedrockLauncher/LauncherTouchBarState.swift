@@ -150,7 +150,7 @@ struct LauncherTouchBarState {
         if model.isCheckingLauncherUpdates {
             return ProgressInfo(detailText: "Checking")
         }
-        if model.isGooglePlayBusy || model.isRuntimeBusy || model.isImportingContent {
+        if model.isGooglePlayBusy || model.isRuntimeBusy {
             return ProgressInfo(detailText: busyText(model))
         }
         return ProgressInfo()
@@ -184,9 +184,7 @@ struct LauncherTouchBarState {
             return "Checking"
         case .preparingFirstLaunch:
             return "Preparing"
-        case .extracting:
-            return "Extracting"
-        case .idle, .downloading, .installed, .failed:
+        case .idle, .downloading, .extracting, .installed, .failed:
             break
         }
 
@@ -195,9 +193,7 @@ struct LauncherTouchBarState {
             return "Checking"
         case .installing:
             return model.runtimeState.detail ?? "Installing runtime"
-        case .downloading:
-            return "Downloading"
-        case .missing, .ready, .failed:
+        case .missing, .downloading, .ready, .failed:
             return "Working"
         }
     }

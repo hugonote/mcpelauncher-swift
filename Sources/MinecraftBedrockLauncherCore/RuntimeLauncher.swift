@@ -12,15 +12,12 @@ public struct RuntimeLauncher: @unchecked Sendable {
     private static let clientIconName = "minecraft-bedrock"
     public static let clientBundleIdentifier = "local.minecraft.bedrock.swiftlauncher.client"
 
-    private let fileManager: FileManager
-    private let processRunner: ProcessRunning
+    private var fileManager: FileManager { .default }
     private let applicationLauncher: any RuntimeApplicationLaunching
 
     public init(
         applicationLauncher: any RuntimeApplicationLaunching = NSWorkspaceRuntimeApplicationLauncher()
     ) {
-        self.fileManager = fileManager
-        self.processRunner = processRunner
         self.applicationLauncher = applicationLauncher
     }
 

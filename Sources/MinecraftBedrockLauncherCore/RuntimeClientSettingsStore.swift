@@ -9,11 +9,9 @@ public enum RuntimeHUDVisibility: Int, CaseIterable, Sendable {
 public struct RuntimeClientSettingsStore {
     public static let fileName = "mcpelauncher-client-settings.txt"
 
-    private let fileManager: FileManager
+    private let fileManager = FileManager.default
 
-    public init(fileManager: FileManager = .default) {
-        self.fileManager = fileManager
-    }
+    public init() {}
 
     public func setInGameStatusBarEnabled(_ isEnabled: Bool, dataPath: URL) throws {
         try set("enable_menubar", value: isEnabled ? "true" : "false", dataPath: dataPath)

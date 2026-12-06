@@ -7,7 +7,6 @@ public struct GameInstaller: @unchecked Sendable {
     public init(
         processRunner: ProcessRunning = FoundationProcessRunner()
     ) {
-        self.fileManager = fileManager
         self.processRunner = processRunner
     }
 

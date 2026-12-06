@@ -68,12 +68,7 @@ extension LauncherViewModel {
             return
         }
         LauncherPreferences.runtimeVersion = version
-        Task { [weak self] in
-            guard let self, await deleteRuntime() else {
-                return
-            }
-            startAutomaticRuntimeUpdate()
-        }
+        startAutomaticRuntimeUpdate()
     }
 
     func cancelRuntimeDownload() {

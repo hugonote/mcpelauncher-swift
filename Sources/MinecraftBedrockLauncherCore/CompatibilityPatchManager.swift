@@ -20,13 +20,10 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
 
     public init(
         paths: AppPaths,
-        processRunner: ProcessRunning = FoundationProcessRunner(),
-        fileManager: FileManager = .default
+        processRunner: ProcessRunning = FoundationProcessRunner()
     ) {
         self.paths = paths
         self.processRunner = processRunner
-        self.fileManager = fileManager
-        self.encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     }
 
     public func installedMetadata() -> CompatibilityPatchMetadata? {
@@ -86,7 +83,7 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
             }
             .sorted { $0.versionCode < $1.versionCode }
 
-        return CompatibilityPatchRelease(entry: entry, version: version, assetURL: assetURL, supportedVersions: supportedVersions)
+        return CompatibilityPatchRelease(version: version, assetURL: assetURL, supportedVersions: supportedVersions)
     }
 
     public func installLatest() async throws -> CompatibilityPatchMetadata {
@@ -158,7 +155,6 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
 }
 
 public struct CompatibilityPatchRelease: Equatable, Sendable {
-    var entry: ModDBEntry
     var version: ModDBVersion
     public var assetURL: URL
     public var supportedVersions: [SupportedMinecraftVersion]
@@ -168,7 +164,6 @@ struct ModDBEntry: Codable, Equatable, Sendable {
     var name: String
     var description: String
     var url: String
-    var image: String
     var versions: [ModDBVersion]
 }
 

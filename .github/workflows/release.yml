@@ -20,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Test
+        run: swift test
+
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}

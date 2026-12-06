@@ -12,14 +12,9 @@ Bundled components:
   License: MIT-style license with bundled third-party notices.
   Upstream: https://github.com/sparkle-project/Sparkle
 
-- FinskyKit
-  Swift Google Play/Finsky client used for version lookup and APK download.
-  License: MIT.
-  Upstream: https://github.com/hugonote/FinskyKit
-
 - SwiftProtobuf
-  Runtime library used by FinskyKit protobuf messages.
-  License: BSD-3-Clause.
+  Runtime library used by the Google Play protobuf messages.
+  License: Apache-2.0 with Runtime Library Exception.
   Upstream: https://github.com/apple/swift-protobuf
 
 Downloaded components:

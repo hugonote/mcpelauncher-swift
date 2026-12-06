@@ -118,6 +118,7 @@ public struct AppPaths: Equatable, Sendable {
 
 public enum LauncherError: Error, LocalizedError, Equatable {
     case googlePlayFailed(String)
+    case googlePlayRetrievalFailed(String)
     case googlePlayCredentialRequiresSignIn
     case minecraftNotOwned(account: String?)
     case missingCredential

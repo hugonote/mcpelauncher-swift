@@ -1,5 +1,5 @@
 import Foundation
-import FinskyKit
+import GooglePlayAPI
 
 public struct InstalledVersion: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var id: String { versionName }
@@ -176,14 +176,18 @@ public struct RuntimeMetadata: Codable, Equatable, Sendable {
 public struct GoogleCredential: Codable, Equatable, Sendable {
     public var email: String
     public var masterToken: String
-    public var userID: String?
-    public var finskyCredential: FinskyCredential?
+    public var googlePlayCredential: GooglePlayCredential?
+
+    private enum CodingKeys: String, CodingKey {
+        case email
+        case masterToken
+        case googlePlayCredential = "finskyCredential"
+    }
 
     public init(
         email: String,
         masterToken: String,
-        userID: String? = nil,
-        finskyCredential: FinskyCredential? = nil
+        googlePlayCredential: GooglePlayCredential? = nil
     ) {
         self.email = email
         self.masterToken = masterToken

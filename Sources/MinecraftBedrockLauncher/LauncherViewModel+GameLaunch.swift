@@ -205,17 +205,6 @@ extension LauncherViewModel {
         let stamp = ISO8601DateFormatter()
             .string(from: Date())
             .replacingOccurrences(of: ":", with: "-")
-        let attemptSuffix = attempt.map { "-attempt-\($0)" } ?? ""
-        return paths.logsURL.appendingPathComponent(
-            "first-launch-warmup-\(version.versionName)-\(stamp)\(attemptSuffix).log",
-            isDirectory: false
-        )
-    }
-
-    func makeMinecraftDownloadCoordinator() -> MinecraftDownloadCoordinator {
-        MinecraftDownloadCoordinator(
-            googlePlay: makeGooglePlayClient(),
-            processRunner: processRunner
-        )
+        return paths.logsURL.appendingPathComponent("\(name)-\(stamp)\(suffix).log", isDirectory: false)
     }
 }

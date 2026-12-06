@@ -132,7 +132,7 @@ extension LauncherViewModel {
         let latest: LatestVersion
         let usedSupportedFallback: Bool
         do {
-            latest = try await downloadCoordinator.latestVersion(credential: credential)
+            latest = try await googlePlayClient.latest(credential: credential)
             usedSupportedFallback = false
         } catch {
             latest = try await supportedVersionFallback(after: error)
@@ -167,7 +167,10 @@ extension LauncherViewModel {
     }
 
     private func canUseSupportedVersionFallback(after error: Error) -> Bool {
-        error.localizedDescription.localizedCaseInsensitiveContains("DF-DFERH-01")
+        if case LauncherError.googlePlayRetrievalFailed = error {
+            return true
+        }
+        return false
     }
 
     func downloadableVersion(for latest: LatestVersion) async throws -> LatestVersion {

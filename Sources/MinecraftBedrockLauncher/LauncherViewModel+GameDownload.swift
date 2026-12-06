@@ -205,16 +205,15 @@ extension LauncherViewModel {
             startDownloadStallWatch(versionName: downloadable.versionName)
             let outputURL = paths.downloadsURL.appendingPathComponent(String(downloadable.versionCode), isDirectory: true)
             activeDownloadOutputURL = outputURL
-            let downloadCoordinator = makeMinecraftDownloadCoordinator()
             let downloadProgress: @Sendable (DownloadProgress) -> Void = { [weak self] progress in
                 Task { @MainActor in
                     self?.updateDownloadProgress(progress, versionName: downloadable.versionName, downloadID: downloadID)
                 }
             }
-            let response = try await downloadCoordinator.download(
-                downloadable,
-                credential: credential,
+            let apkFiles = try await googlePlayClient.download(
+                versionCode: downloadable.versionCode,
                 outputDirectory: outputURL,
+                credential: credential,
                 progress: downloadProgress
             )
             guard activeDownloadID == downloadID, !Task.isCancelled else {
@@ -229,17 +228,14 @@ extension LauncherViewModel {
                 detail: "Extracting APK files"
             )
             let versionsURL = paths.versionsURL
-            let extractProgress: @Sendable (Double) -> Void = { [weak self] progress in
-                Task { @MainActor in
-                    self?.updateExtractionProgress(progress, versionName: downloadable.versionName)
-                }
+            let installer = GameInstaller()
+            let installed = try await runOffMain {
+                try installer.install(
+                    apkFiles: apkFiles,
+                    latestVersion: downloadable,
+                    versionsDirectory: versionsURL
+                )
             }
-            let installed = try await downloadCoordinator.install(
-                downloadedAPKs: response.files,
-                latestVersion: downloadable,
-                versionsDirectory: versionsURL,
-                progress: extractProgress
-            )
             guard activeDownloadID == downloadID, !Task.isCancelled else {
                 return false
             }

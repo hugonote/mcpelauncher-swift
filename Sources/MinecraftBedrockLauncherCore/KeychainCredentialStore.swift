@@ -50,7 +50,7 @@ public final class KeychainCredentialStore: CredentialStore, @unchecked Sendable
         query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         query[kSecAttrLabel as String] = "Google Play credential"
         query[kSecAttrDescription as String] = "Google Play credential for Minecraft Bedrock Launcher"
-        query[kSecAttrComment as String] = "Stores Google Play auth and Finsky device state used to check and download Minecraft."
+        query[kSecAttrComment as String] = "Stores Google Play auth and device state used to check and download Minecraft."
         let addStatus = SecItemAdd(query as CFDictionary, nil)
         if addStatus == errSecSuccess {
             return

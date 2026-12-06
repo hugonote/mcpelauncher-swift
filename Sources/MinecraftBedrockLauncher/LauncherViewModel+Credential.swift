@@ -2,15 +2,6 @@ import AppKit
 import Foundation
 import MinecraftBedrockLauncherCore
 
-private struct SignOutLegacyGooglePlayStateCleanupError: LocalizedError {
-    var url: URL
-    var underlyingError: Error
-
-    var errorDescription: String? {
-        "Signed out, but legacy Google Play state could not be removed at \(url.path): \(underlyingError.localizedDescription)"
-    }
-}
-
 extension LauncherViewModel {
     func loadStoredCredential() {
         do {
@@ -52,25 +43,19 @@ extension LauncherViewModel {
             activeGameUpdateCheckID = nil
             hasVerifiedMinecraftAccess = false
             cancelUnusedRuntimeUpdate()
-            let legacyStateCleanupSucceeded = clearLegacyGooglePlayStateForSignOut()
             credential = nil
             didTryLoadingStoredCredential = false
             credentialAccessDenied = false
             latestVersion = nil
             googlePlayLatestVersion = nil
             downloadState = DownloadState()
-            errorText = nil
-            if legacyStateCleanupSucceeded {
-                updateWarningText = nil
-            } else {
-                updateWarningText = "Signed out, but old Google Play state could not be fully removed. Sign in will recreate it."
-            }
+            clearMessages()
         } catch {
             show(error)
         }
     }
 
-    func completeLogin(email: String, userID: String, oauthToken: String) async -> Bool {
+    func completeLogin(email: String, oauthToken: String) async -> Bool {
         do {
             try Task.checkCancellation()
             hasVerifiedMinecraftAccess = false
@@ -116,24 +101,5 @@ extension LauncherViewModel {
         let storedCredential = try credentialStore.loadCredential()
         credential = storedCredential
         return storedCredential
-    }
-
-    func makeGooglePlayClient() -> FinskyGooglePlayClient {
-        FinskyGooglePlayClient()
-    }
-
-    private func clearLegacyGooglePlayStateForSignOut() -> Bool {
-        do {
-            try paths.removeLegacyGooglePlayState()
-            return true
-        } catch {
-            let cleanupError = SignOutLegacyGooglePlayStateCleanupError(
-                url: paths.legacyGooglePlayStateURL,
-                underlyingError: error
-            )
-            NSLog("%@", cleanupError.localizedDescription)
-            writeLastErrorLog(cleanupError)
-            return false
-        }
     }
 }

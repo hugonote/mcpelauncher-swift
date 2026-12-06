@@ -92,7 +92,7 @@ enum LauncherIssue: Equatable {
         switch error {
         case .googlePlayCredentialRequiresSignIn:
             return .googlePlayCredentialRequiresSignIn
-        case .googlePlayFailed(let message):
+        case .googlePlayFailed(let message), .googlePlayRetrievalFailed(let message):
             return issue(forMessage: message)
         case .minecraftNotOwned:
             return .minecraftNotOwned

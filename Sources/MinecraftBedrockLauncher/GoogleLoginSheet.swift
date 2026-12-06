@@ -4,7 +4,6 @@ struct GoogleLoginSheet: View {
     @ObservedObject var model: LauncherViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var accountIdentifier = ""
-    @State private var capturedUserID = ""
     @State private var capturedOAuthToken = ""
     @State private var consentAccepted = false
     @State private var setupFinished = false
@@ -38,9 +37,8 @@ struct GoogleLoginSheet: View {
                 .labeledHelp("Cancel")
             }
 
-            WebLoginView { token, userID in
+            WebLoginView { token in
                 capturedOAuthToken = token
-                capturedUserID = userID
                 completionFailed = false
                 completeIfReady()
             } onAccountIdentifier: { identifier in
@@ -123,7 +121,6 @@ struct GoogleLoginSheet: View {
         completionTask = Task { @MainActor in
             let succeeded = await model.completeLogin(
                 email: accountIdentifier,
-                userID: capturedUserID,
                 oauthToken: capturedOAuthToken
             )
             guard !Task.isCancelled else {

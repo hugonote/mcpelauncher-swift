@@ -65,29 +65,8 @@ struct LauncherTouchBarState {
 
     @MainActor
     private static func isProgressVisible(_ model: LauncherViewModel) -> Bool {
-        if model.isImportingContent {
-            return true
-        }
-        if model.isBlockingNetworkUnavailable {
-            return true
-        }
-        if model.isCheckingLauncherUpdates {
-            return true
-        }
-
-        switch model.downloadState.phase {
-        case .authenticating, .fetchingLatest, .downloading, .extracting, .preparingFirstLaunch:
-            return true
-        case .idle, .installed, .failed:
-            break
-        }
-
-        switch model.runtimeState.phase {
-        case .checking, .downloading, .installing:
-            return true
-        case .missing, .ready, .failed:
-            return false
-        }
+        model.isImportingContent || model.isBlockingNetworkUnavailable || model.isCheckingLauncherUpdates
+            || model.isGooglePlayBusy || model.isRuntimeBusy
     }
 
     @MainActor

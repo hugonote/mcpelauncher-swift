@@ -109,10 +109,7 @@ extension ContentView {
         if model.canSkipRuntimeUpdateCheck {
             return true
         }
-        if isShowingDownloadProgress {
-            return true
-        }
-        if isProcessingQueuedContentImport {
+        if model.isGooglePlayBusy {
             return true
         }
         if hasQueuedOrActiveContentImport {
@@ -124,39 +121,8 @@ extension ContentView {
         return model.isRuntimeBusy
     }
 
-    private var isShowingDownloadProgress: Bool {
-        model.downloadState.phase != .idle
-            && model.downloadState.phase != .failed
-            && model.downloadState.phase != .installed
-    }
-
-    private var isDeterminateDownloadProgress: Bool {
-        model.downloadState.phase == .downloading || model.downloadState.phase == .extracting
-    }
-
     private var isDeterminateRuntimeProgress: Bool {
         model.runtimeState.phase == .downloading && model.runtimeState.progress > 0
-    }
-
-    private var runtimeStatusText: String {
-        switch model.runtimeState.phase {
-        case .missing:
-            return "Not installed"
-        case .checking:
-            return model.runtimeState.detail ?? "Checking"
-        case .downloading:
-            return model.runtimeState.detail ?? "Downloading"
-        case .installing:
-            return model.runtimeState.detail ?? "Installing"
-        case .ready:
-            let version = model.runtimeState.version ?? "Installed"
-            if let detail = model.runtimeState.detail, !detail.isEmpty {
-                return "\(version) - \(detail)"
-            }
-            return version
-        case .failed:
-            return model.runtimeState.error ?? "Runtime update failed"
-        }
     }
 
     private var runtimeProgressText: String {
@@ -165,7 +131,7 @@ extension ContentView {
            let text = byteProgressText(bytes: state.transfer?.bytesReceived, total: state.transfer?.totalBytes) {
             return text
         }
-        return state.detail ?? runtimeStatusText
+        return state.detail ?? ""
     }
 
     private var runtimeSecondaryProgressText: String? {

@@ -24,10 +24,8 @@ private func removeCredentialFile(at path: String?) {
 
 private func runRuntimeSupervisor(arguments: [String]) -> Never {
     guard arguments.count == 5,
-          let pid = pid_t(arguments[1]) else {
-        exit(64)
-    }
-    guard let processGroupID = pid_t(arguments[2]) else {
+          let pid = pid_t(arguments[1]),
+          let processGroupID = pid_t(arguments[2]) else {
         exit(64)
     }
 
@@ -186,10 +184,10 @@ if wrapperArguments.first == filterOutputArgument {
 
 let environment = ProcessInfo.processInfo.environment
 let runtimeURL = defaultRuntimeURL()
-let executablePath = environment[executableEnvironmentKey]
+let executablePath = environment[RuntimeClientWrapperEnvironment.executableKey]
     ?? runtimeURL.appendingPathComponent("bin/mcpelauncher-client", isDirectory: false).path
-let workingDirectoryPath = environment[workingDirectoryEnvironmentKey] ?? runtimeURL.path
-let credentialFilePath = environment[googleCredentialFileEnvironmentKey]
+let workingDirectoryPath = environment[RuntimeClientWrapperEnvironment.workingDirectoryKey] ?? runtimeURL.path
+let credentialFilePath = environment[RuntimeClientWrapperEnvironment.googleCredentialFileKey]
 
 let failWithCleanup: (String, Int32) -> Never = { message, status in
     removeCredentialFile(at: credentialFilePath)
@@ -217,11 +215,11 @@ do {
     failWithCleanup("could not start runtime supervisor: \(error.localizedDescription)", 74)
 }
 
-unsetenv(executableEnvironmentKey)
-unsetenv(workingDirectoryEnvironmentKey)
-unsetenv(outputLogEnvironmentKey)
+unsetenv(RuntimeClientWrapperEnvironment.executableKey)
+unsetenv(RuntimeClientWrapperEnvironment.workingDirectoryKey)
+unsetenv(RuntimeClientWrapperEnvironment.outputLogKey)
 
-if let outputLogPath = environment[outputLogEnvironmentKey], !outputLogPath.isEmpty {
+if let outputLogPath = environment[RuntimeClientWrapperEnvironment.outputLogKey], !outputLogPath.isEmpty {
     do {
         try redirectOutputToFilter(outputLogPath: outputLogPath)
     } catch {
@@ -233,12 +231,6 @@ var arguments = [executablePath]
 arguments.append(contentsOf: CommandLine.arguments.dropFirst())
 var cArguments = arguments.map { strdup($0) }
 cArguments.append(nil)
-defer {
-    for pointer in cArguments {
-        free(pointer)
-    }
-}
-
 _ = cArguments.withUnsafeMutableBufferPointer { buffer in
     execv(executablePath, buffer.baseAddress)
 }

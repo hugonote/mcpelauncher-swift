@@ -6,8 +6,7 @@ import UniformTypeIdentifiers
 final class ContentImportOpenFileQueue {
     static let shared = ContentImportOpenFileQueue()
 
-    static let allowedContentTypes = ["mcpack", "mcaddon", "mcworld", "mctemplate"]
-        .compactMap { UTType(filenameExtension: $0) }
+    static let allowedContentTypes = ContentFileType.allCases.compactMap { UTType(filenameExtension: $0.rawValue) }
 
     static let filesOpenedNotification = Notification.Name("local.minecraft.bedrock.swiftlauncher.contentFilesOpened")
     static let openPanelRequestedNotification = Notification.Name("local.minecraft.bedrock.swiftlauncher.contentOpenPanelRequested")
@@ -21,7 +20,7 @@ final class ContentImportOpenFileQueue {
     }
 
     func append(_ urls: [URL]) {
-        let supportedURLs = urls.filter(Self.isSupportedContentURL)
+        let supportedURLs = urls.filter(ContentPackImporter.isSupportedContentURL)
         guard !supportedURLs.isEmpty else {
             return
         }
@@ -36,9 +35,5 @@ final class ContentImportOpenFileQueue {
 
     func requestOpenPanel() {
         NotificationCenter.default.post(name: Self.openPanelRequestedNotification, object: nil)
-    }
-
-    static func isSupportedContentURL(_ url: URL) -> Bool {
-        ContentPackImporter.isSupportedContentURL(url)
     }
 }

@@ -3,24 +3,15 @@ import MinecraftBedrockLauncherCore
 import SwiftUI
 
 struct ContentImportDescription: Equatable {
-    enum Kind: Equatable {
-        case resourcePack
-        case addOn
-        case world
-        case worldTemplate
-        case mixed
-    }
-
-    var kind: Kind
+    var kind: ContentFileType?
     var count: Int
 
     init?(urls: [URL]) {
-        let supportedKinds = urls.compactMap(Self.kind(for:))
-        let kinds = Set(supportedKinds)
-        guard !kinds.isEmpty else {
+        let supportedKinds = urls.compactMap(ContentFileType.init(fileURL:))
+        guard let first = supportedKinds.first else {
             return nil
         }
-        kind = kinds.count == 1 ? kinds.first ?? .mixed : .mixed
+        kind = supportedKinds.allSatisfy { $0 == first } ? first : nil
         count = supportedKinds.count
     }
 
@@ -35,31 +26,16 @@ struct ContentImportDescription: Equatable {
     private var phrase: String {
         let noun: String
         switch kind {
-        case .resourcePack:
-            return "\(count) resource packs"
-        case .addOn:
-            return "\(count) add-ons"
+        case .pack:
+            noun = "pack"
+        case .addon:
+            noun = "add-on"
         case .world:
             noun = "world"
         case .worldTemplate:
-            return "\(count) world templates"
-        case .mixed:
-            return "\(count) content files"
-        }
-    }
-
-    private static func kind(for url: URL) -> Kind? {
-        switch url.pathExtension.lowercased() {
-        case "mcpack":
-            return .resourcePack
-        case "mcaddon":
-            return .addOn
-        case "mcworld":
-            return .world
-        case "mctemplate":
-            return .worldTemplate
-        default:
-            return nil
+            noun = "world template"
+        case nil:
+            noun = "content file"
         }
         return count == 1 ? noun : "\(count) \(noun)s"
     }
@@ -277,6 +253,6 @@ private final class ContentImportDropTargetView: NSView {
     private func supportedContentURLs(from sender: any NSDraggingInfo) -> [URL] {
         let objects = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self])
         let urls = (objects as? [URL]) ?? (objects as? [NSURL])?.map { $0 as URL } ?? []
-        return urls.filter(ContentImportOpenFileQueue.isSupportedContentURL)
+        return urls.filter(ContentPackImporter.isSupportedContentURL)
     }
 }

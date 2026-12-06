@@ -276,7 +276,9 @@ public struct ContentPackImporter: Sendable {
         let manifestURL = rootURL.appendingPathComponent("manifest.json", isDirectory: false)
         do {
             let data = try Data(contentsOf: manifestURL)
-            return try JSONDecoder().decode(ContentManifest.self, from: data)
+            let decoder = JSONDecoder()
+            decoder.allowsJSON5 = true
+            return try decoder.decode(ContentManifest.self, from: data)
         } catch {
             throw LauncherError.contentPackImportFailed(rootURL, reason: "manifest.json could not be read.")
         }
@@ -368,25 +370,14 @@ public struct ContentPackImporter: Sendable {
     }
 }
 
-private enum ContentFileType {
-    case pack
-    case addon
-    case world
-    case worldTemplate
+public enum ContentFileType: String, CaseIterable, Sendable {
+    case pack = "mcpack"
+    case addon = "mcaddon"
+    case world = "mcworld"
+    case worldTemplate = "mctemplate"
 
-    init?(fileURL: URL) {
-        switch fileURL.pathExtension.lowercased() {
-        case "mcpack":
-            self = .pack
-        case "mcaddon":
-            self = .addon
-        case "mcworld":
-            self = .world
-        case "mctemplate":
-            self = .worldTemplate
-        default:
-            return nil
-        }
+    public init?(fileURL: URL) {
+        self.init(rawValue: fileURL.pathExtension.lowercased())
     }
 }
 

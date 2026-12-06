@@ -178,11 +178,7 @@ struct ContentView: View {
     }
 
     func revealLauncherWindow() {
-        if let window {
-            StartupWindowVisibility.shared.reveal(window)
-        } else {
-            StartupWindowVisibility.shared.revealLauncherWindow()
-        }
+        StartupWindowVisibility.shared.revealLauncherWindow(window)
     }
 
     private func updateDockProgress() {

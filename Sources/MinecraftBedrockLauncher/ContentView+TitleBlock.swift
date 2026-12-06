@@ -202,7 +202,7 @@ extension ContentView {
             } else {
                 Image(systemName: titleIconName)
                     .font(.system(size: 44))
-                    .foregroundStyle(titleIconColor)
+                    .foregroundStyle(.secondary)
                     .frame(width: 56, height: 56)
             }
 

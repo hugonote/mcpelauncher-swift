@@ -5,6 +5,8 @@ public struct RuntimeManager: Sendable {
     public static let stableReleaseAPIURL = URL(string: "https://api.github.com/repos/minecraft-linux/macos-builder/releases/latest")!
     public static let stableReleasesAPIURL = URL(string: "https://api.github.com/repos/minecraft-linux/macos-builder/releases?per_page=100")!
 
+    private static let installFolderPrefix = "MinecraftBedrockRuntime-"
+
     private let paths: AppPaths
     private let processRunner: ProcessRunning
     private let fileManager: FileManager
@@ -20,8 +22,18 @@ public struct RuntimeManager: Sendable {
     }
 
     public func installedMetadata() -> RuntimeMetadata? {
-        guard let data = try? Data(contentsOf: paths.runtimeMetadataURL) else {
-            return nil
+        RuntimeMetadata.readJSON(at: paths.runtimeMetadataURL)
+    }
+
+    public func removeStaleInstallFolders(in directoryURL: URL = FileManager.default.temporaryDirectory) {
+        let names = (try? fileManager.contentsOfDirectory(atPath: directoryURL.path)) ?? []
+        for name in names where name.hasPrefix(Self.installFolderPrefix) {
+            let folderURL = directoryURL.appendingPathComponent(name, isDirectory: true)
+            _ = try? processRunner.run(
+                executableURL: URL(fileURLWithPath: "/usr/sbin/diskutil"),
+                arguments: ["eject", "force", folderURL.appendingPathComponent("mount", isDirectory: true).path]
+            )
+            try? fileManager.removeItem(at: folderURL)
         }
         return try? decoder.decode(RuntimeMetadata.self, from: data)
     }
@@ -69,7 +81,7 @@ public struct RuntimeManager: Sendable {
         progress: @escaping @Sendable (DownloadProgress) -> Void
     ) async throws -> RuntimeMetadata {
         let tempRoot = fileManager.temporaryDirectory
-            .appendingPathComponent("MinecraftBedrockRuntime-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("\(Self.installFolderPrefix)\(UUID().uuidString)", isDirectory: true)
         let downloadURL = tempRoot.appendingPathComponent(release.assetName, isDirectory: false)
         let mountURL = tempRoot.appendingPathComponent("mount", isDirectory: true)
         let stagingURL = paths.baseURL.appendingPathComponent("Runtime.installing", isDirectory: true)
@@ -322,9 +334,7 @@ public struct RuntimeManager: Sendable {
     }
 
     private func replaceInstalledRuntime(with stagingURL: URL) throws {
-        if fileManager.fileExists(atPath: paths.runtimeURL.path) {
-            try fileManager.removeItem(at: paths.runtimeURL)
-        }
+        try fileManager.removeItemIfPresent(at: paths.runtimeURL)
         try fileManager.moveItem(at: stagingURL, to: paths.runtimeURL)
     }
 

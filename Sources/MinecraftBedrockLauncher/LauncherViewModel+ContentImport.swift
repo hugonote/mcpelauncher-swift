@@ -16,7 +16,7 @@ typealias ContentImportCompatibilityDecision = @MainActor ([ContentPackCompatibi
 
 extension LauncherViewModel {
     func enqueueContentFilesForActiveImport(_ urls: [URL]) -> Bool {
-        let supportedURLs = urls.filter(ContentImportOpenFileQueue.isSupportedContentURL)
+        let supportedURLs = urls.filter(ContentPackImporter.isSupportedContentURL)
         guard isImportingContent, !supportedURLs.isEmpty else {
             return false
         }
@@ -28,7 +28,7 @@ extension LauncherViewModel {
         _ urls: [URL],
         shouldImportIncompatibleContent: ContentImportCompatibilityDecision? = nil
     ) async -> ContentImportAlertResult? {
-        let supportedURLs = urls.filter(ContentImportOpenFileQueue.isSupportedContentURL)
+        let supportedURLs = urls.filter(ContentPackImporter.isSupportedContentURL)
         guard !supportedURLs.isEmpty else {
             return nil
         }

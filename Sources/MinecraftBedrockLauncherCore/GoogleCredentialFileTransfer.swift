@@ -16,11 +16,8 @@ public enum GoogleCredentialFileTransfer {
         )
 
         let fileURL = directoryURL.appendingPathComponent("credential.json", isDirectory: false)
-        let runtimeCredential = GooglePlayCredentialInput(
-            email: credential.email,
-            masterToken: credential.masterToken
-        )
-        try JSONEncoder().encode(runtimeCredential).write(to: fileURL, options: .atomic)
+        try JSONEncoder().encode(["email": credential.email, "masterToken": credential.masterToken])
+            .write(to: fileURL, options: .atomic)
         try fileManager.setAttributes([.posixPermissions: NSNumber(value: 0o600)], ofItemAtPath: fileURL.path)
         return fileURL
     }

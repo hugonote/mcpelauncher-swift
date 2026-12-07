@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         self.instanceCoordinator = instanceCoordinator
         instanceCoordinator.setRequestHandler { [weak self] urls in
             Task { @MainActor [weak self] in
-                self?.handleForwardedRequest(urls)
+                self?.application(NSApp, open: urls)
             }
         }
         if didFinishLaunching {
@@ -87,13 +87,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     @objc func checkForUpdates(_ sender: Any?) {
         updaterController?.checkForUpdates(sender)
-    }
-
-    private func handleForwardedRequest(_ urls: [URL]) {
-        if !urls.isEmpty {
-            ContentImportOpenFileQueue.shared.append(urls)
-        }
-        StartupWindowVisibility.shared.revealLauncherWindow()
     }
 
     private func startInitialStartupIfNeeded() {

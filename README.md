@@ -52,8 +52,13 @@ brew install --cask hugonote/tap/mcpelauncher-swift
 - Native SwiftUI launcher window for macOS.
 - Google Play sign-in through WebKit.
 - Store Google Play credentials in the macOS Keychain.
-- Version lookup and APK/split APK download through native Swift Google Play/Finsky code.
+- Version lookup and APK/split APK download through native Swift Google Play code.
 - Runtime download/update and compatibility patch setup.
+- Minecraft and runtime version selection, with several Minecraft versions installed side by side.
+- Native mod management: install `arm64-v8a` mods from `mcpelauncher-moddb` or from `.so`/`.zip` files and switch them on or off.
+- World backups as `.mcworld` files, by hand or automatically before Minecraft starts, with restore.
+- World manager in Settings: export, import and delete worlds, and delete all backups of a world.
+- Pack manager in Settings: import and delete resource packs, behavior packs, skin packs and world templates.
 - Minecraft content import for `.mcpack`, `.mcaddon`, `.mcworld`, and `.mctemplate`.
 - Touch Bar controls on supported MacBook Pro models.
 
@@ -98,8 +103,9 @@ Useful release-time variables:
 ## Credits
 
 - Runtime: [`minecraft-linux/mcpelauncher-manifest`](https://github.com/minecraft-linux/mcpelauncher-manifest), GPL-3.0
-- Compatibility patches: [`minecraft-linux/mcpelauncher-moddb`](https://github.com/minecraft-linux/mcpelauncher-moddb)
-- Google Play/Finsky client: [`FinskyKit`](https://github.com/hugonote/FinskyKit), MIT
+- Compatibility patches and mod list: [`minecraft-linux/mcpelauncher-moddb`](https://github.com/minecraft-linux/mcpelauncher-moddb)
+- Minecraft version list: [`minecraft-linux/mcpelauncher-versiondb`](https://github.com/minecraft-linux/mcpelauncher-versiondb)
+- Protobuf runtime: [`swift-protobuf`](https://github.com/apple/swift-protobuf), Apache-2.0
 - Updates: [`Sparkle`](https://github.com/sparkle-project/Sparkle), MIT-style license
 
 Minecraft Bedrock Launcher is not affiliated with Mojang, Microsoft, Google, or

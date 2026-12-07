@@ -190,20 +190,9 @@ final class StartupWindowVisibility {
         revealLauncherWindow()
     }
 
-    func reveal(_ window: NSWindow?) {
+    func revealLauncherWindow(_ window: NSWindow? = nil) {
         shouldHideMainWindow = false
-        guard let window else {
-            revealLauncherWindow()
-            return
-        }
-        attachLauncherWindow(window)
-        show(window)
-    }
-
-    func revealLauncherWindow() {
-        shouldHideMainWindow = false
-        let window = launcherWindow ?? NSApp.windows.first(where: isLauncherWindow)
-        guard let window else {
+        guard let window = window ?? launcherWindow ?? NSApp.windows.first(where: isLauncherWindow) else {
             NSApp.activate(ignoringOtherApps: true)
             return
         }

@@ -1,10 +1,11 @@
 import Foundation
+import MinecraftBedrockClientWrapperSupport
 
 public enum GoogleCredentialFileTransfer {
     public static func writeCredential(_ credential: GoogleCredential) throws -> URL {
         let fileManager = FileManager.default
         let directoryURL = fileManager.temporaryDirectory
-            .appendingPathComponent("mcpelauncher-credential-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent(RuntimeClientWrapperEnvironment.credentialDirectoryPrefix + UUID().uuidString, isDirectory: true)
         try fileManager.createDirectory(
             at: directoryURL,
             withIntermediateDirectories: true,
@@ -18,11 +19,8 @@ public enum GoogleCredentialFileTransfer {
         return fileURL
     }
 
-    public static func removeCredentialFile(at fileURL: URL?, fileManager: FileManager = .default) {
-        guard let fileURL else {
-            return
-        }
-        try? fileManager.removeItem(at: fileURL.deletingLastPathComponent())
+    public static func removeCredentialFile(at fileURL: URL?) {
+        RuntimeClientWrapperEnvironment.removeCredentialFile(atPath: fileURL?.path)
     }
 
     public static func scheduleCredentialFileRemoval(

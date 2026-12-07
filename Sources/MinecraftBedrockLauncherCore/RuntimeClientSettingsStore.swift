@@ -1,6 +1,6 @@
 import Foundation
 
-public enum RuntimeHUDVisibility: Int, CaseIterable, Sendable {
+public enum RuntimeHUDVisibility: Int, Sendable {
     case off = 0
     case always = 1
     case inGame = 2

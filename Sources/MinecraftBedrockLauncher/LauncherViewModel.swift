@@ -1,7 +1,5 @@
-import AppKit
 import Foundation
 import MinecraftBedrockLauncherCore
-import CoreGraphics
 import Network
 
 @MainActor
@@ -118,13 +116,6 @@ final class LauncherViewModel: ObservableObject {
             return 300
         }
         return min(max(300, CGFloat(email.count * 7 + 180)), 420)
-    }
-
-    var displayCredentialEmail: String? {
-        guard let email = credential?.email else {
-            return nil
-        }
-        return displayEmail(for: email)
     }
 
     let paths: AppPaths

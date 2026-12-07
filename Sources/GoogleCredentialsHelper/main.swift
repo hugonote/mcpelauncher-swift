@@ -22,8 +22,8 @@ do {
     if let path = environment[RuntimeClientWrapperEnvironment.googleCredentialFileKey], !path.isEmpty {
         let credential: Credential
         do {
-            defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }
-            credential = try JSONDecoder().decode(Credential.self, from: Data(contentsOf: fileURL))
+            defer { RuntimeClientWrapperEnvironment.removeCredentialFile(atPath: path) }
+            credential = try JSONDecoder().decode(Credential.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
         }
         emitCredential(credential)
     }

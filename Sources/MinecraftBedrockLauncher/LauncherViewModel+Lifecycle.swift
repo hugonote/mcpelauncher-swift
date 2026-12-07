@@ -277,19 +277,4 @@ extension LauncherViewModel {
 
         await fetchLatest()
     }
-
-    func displayEmail(for email: String) -> String {
-        guard Self.isScreenshotModeEnabled else {
-            return email
-        }
-        return ProcessInfo.processInfo.environment["SCREENSHOT_EMAIL"]?.isEmpty == false
-            ? ProcessInfo.processInfo.environment["SCREENSHOT_EMAIL"]!
-            : "demo@example.com"
-    }
-
-    static var isScreenshotModeEnabled: Bool {
-        let environment = ProcessInfo.processInfo.environment
-        return environment["SCREENSHOT_MODE"] == "1"
-            || environment["MCPELAUNCHER_SCREENSHOT_MODE"] == "1"
-    }
 }

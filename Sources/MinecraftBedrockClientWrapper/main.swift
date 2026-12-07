@@ -14,14 +14,6 @@ private func defaultRuntimeURL() -> URL {
     Bundle.main.bundleURL.deletingLastPathComponent()
 }
 
-private func removeCredentialFile(at path: String?) {
-    guard let path, !path.isEmpty else {
-        return
-    }
-    let directoryURL = URL(fileURLWithPath: path, isDirectory: false).deletingLastPathComponent()
-    try? FileManager.default.removeItem(at: directoryURL)
-}
-
 private func runRuntimeSupervisor(arguments: [String]) -> Never {
     guard arguments.count == 5,
           let pid = pid_t(arguments[1]),
@@ -37,7 +29,7 @@ private func runRuntimeSupervisor(arguments: [String]) -> Never {
         runtimeProcessGroupID: processGroupID,
         runtimeExecutablePath: arguments[3],
         onRuntimeExit: {
-            removeCredentialFile(at: arguments[4])
+            RuntimeClientWrapperEnvironment.removeCredentialFile(atPath: arguments[4])
         }
     )
     exit(0)
@@ -181,7 +173,7 @@ let workingDirectoryPath = environment[RuntimeClientWrapperEnvironment.workingDi
 let credentialFilePath = environment[RuntimeClientWrapperEnvironment.googleCredentialFileKey]
 
 let failWithCleanup: (String, Int32) -> Never = { message, status in
-    removeCredentialFile(at: credentialFilePath)
+    RuntimeClientWrapperEnvironment.removeCredentialFile(atPath: credentialFilePath)
     fail(message, status: status)
 }
 

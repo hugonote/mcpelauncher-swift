@@ -303,13 +303,6 @@ public struct RuntimeLauncher: Sendable {
         }
     }
 
-    private static func falseyEnvironmentValue(_ name: String) -> Bool {
-        guard let value = ProcessInfo.processInfo.environment[name]?.lowercased() else {
-            return false
-        }
-        return value == "0" || value == "false" || value == "no"
-    }
-
     private func scheduleDetachedCredentialCleanup(_ credentialFileURL: URL?) {
         GoogleCredentialFileTransfer.scheduleCredentialFileRemoval(
             at: credentialFileURL,

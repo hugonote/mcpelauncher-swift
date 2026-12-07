@@ -167,7 +167,7 @@ public struct GoogleCredential: Codable, Equatable, Sendable {
     }
 }
 
-public struct SupportedMinecraftVersion: Codable, Equatable, Hashable, Sendable {
+public struct SupportedMinecraftVersion: Codable, Equatable, Sendable {
     public var versionName: String
     public var versionCode: Int
 

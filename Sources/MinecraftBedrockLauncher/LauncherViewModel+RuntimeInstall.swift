@@ -217,7 +217,11 @@ extension LauncherViewModel {
     }
 
     private func updateRuntimeDownloadProgress(_ progress: DownloadProgress) {
-        guard shouldPublishRuntimeProgress(progress) else {
+        guard shouldPublishProgress(
+            bytesReceived: progress.bytesReceived,
+            totalBytes: progress.totalBytes,
+            lastUpdate: &lastRuntimeProgressUpdate
+        ) else {
             return
         }
         stopRuntimeSkipDelay()

@@ -297,7 +297,11 @@ extension LauncherViewModel {
             lastDownloadProgressBytes = progress.bytesReceived
             lastDownloadProgressEventDate = Date()
         }
-        guard shouldPublishDownloadProgress(progress) else {
+        guard shouldPublishProgress(
+            bytesReceived: progress.bytesReceived,
+            totalBytes: progress.totalBytes,
+            lastUpdate: &lastDownloadProgressUpdate
+        ) else {
             return
         }
         let fraction = progress.fractionCompleted

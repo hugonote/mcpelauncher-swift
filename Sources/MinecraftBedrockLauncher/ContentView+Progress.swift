@@ -150,22 +150,16 @@ extension ContentView {
             return detail
         }
         switch state.phase {
-        case .idle:
-            return "Ready"
         case .authenticating:
             return "Signing in"
         case .fetchingLatest:
             return "Checking for updates"
-        case .downloading:
-            return "Downloading"
         case .extracting:
             return "Extracting"
         case .preparingFirstLaunch:
             return "Preparing first launch"
-        case .installed:
-            return "Installed"
-        case .failed:
-            return state.error ?? "Failed"
+        case .downloading, .idle, .installed, .failed:
+            return ""
         }
     }
 

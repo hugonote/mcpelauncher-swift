@@ -45,7 +45,8 @@ extension ContentView {
     var networkUnavailableView: some View {
         VStack(spacing: 18) {
             VStack(spacing: 6) {
-                OfflineGlobeView()
+                DrawOnSymbolView(systemName: "network.slash", size: 54)
+                    .frame(width: 68, height: 68)
                     .accessibilityHidden(true)
 
                 emptyStateText("No Internet Connection", networkUnavailableMessage, maxWidth: 276)

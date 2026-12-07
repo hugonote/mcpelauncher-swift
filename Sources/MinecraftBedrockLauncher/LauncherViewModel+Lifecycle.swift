@@ -217,24 +217,10 @@ extension LauncherViewModel {
         return await LauncherUpdateCheckGate.shared.allowsQuickLaunchAfterLauncherUpdateCheck()
     }
 
-    func load(startsAutomaticRuntimeUpdate: Bool = true) async {
-        do {
-            try paths.ensureDirectories()
-            CompatibilityPatchManager(paths: paths, processRunner: processRunner).cleanupOldVersions()
-            try? FileManager.default.removeItem(at: paths.contentImportsURL)
-            try paths.removeStaleGameInstallDirectories()
-            signOutLegacyCredentialIfNeeded()
-            try paths.removeLegacyGooglePlayState()
-            try syncRuntimeClientPreferencesFromDisk()
-            selectedVersion = try registry.load().first
-            refreshSelectedVersionCompatibility()
-            refreshInstalledRuntimeState()
-            if startsAutomaticRuntimeUpdate && LauncherPreferences.automaticallyCheckRuntimeUpdates {
-                startAutomaticRuntimeUpdate()
-            }
-        } catch {
-            show(error)
-        }
+    func load() {
+        compatibilityPatchManager.cleanupOldVersions()
+        runtimeManager.removeStaleInstallFolders()
+        try? FileManager.default.removeItem(at: paths.contentImportsURL)
     }
 
     func preloadLocalStateForInitialLayout() throws {

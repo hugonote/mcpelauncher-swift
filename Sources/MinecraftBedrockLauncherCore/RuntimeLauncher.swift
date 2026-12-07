@@ -208,23 +208,13 @@ public struct RuntimeLauncher: Sendable {
     static func runtimeExecutableCandidates(in runtimePath: URL) -> [URL] {
         [
             runtimePath.appendingPathComponent("bin/mcpelauncher-client"),
-            runtimePath.appendingPathComponent("MacOS/mcpelauncher-client-arm64-v8a"),
-            runtimePath.appendingPathComponent("Contents/MacOS/mcpelauncher-client-arm64-v8a"),
-            runtimePath.appendingPathComponent("MacOS/mcpelauncher-client"),
-            runtimePath.appendingPathComponent("Contents/MacOS/mcpelauncher-client"),
-            runtimePath.appendingPathComponent("Resources/Minecraft Bedrock/mcpelauncher-client/mcpelauncher-client"),
-            runtimePath.appendingPathComponent("Resources/Minecraft Bedrock/mcpelauncher-client/mcpelauncher-client-arm64-v8a"),
-            runtimePath.appendingPathComponent("mcpelauncher-client/mcpelauncher-client"),
-            runtimePath.appendingPathComponent("mcpelauncher-client")
+            runtimePath.appendingPathComponent("MacOS/mcpelauncher-client")
         ]
     }
 
     func runtimeWorkingDirectory(for executableURL: URL, runtimePath: URL) -> URL {
         if executableURL.deletingLastPathComponent().lastPathComponent == "bin" {
             return runtimePath
-        }
-        if executableURL.deletingLastPathComponent().lastPathComponent == "mcpelauncher-client" {
-            return executableURL.deletingLastPathComponent().deletingLastPathComponent()
         }
         return executableURL.deletingLastPathComponent()
     }
@@ -253,9 +243,7 @@ public struct RuntimeLauncher: Sendable {
         let currentDirectoryURL = runtimeWorkingDirectory(for: executableURL, runtimePath: runtimePath)
 
         var environment = ProcessInfo.processInfo.environment
-        environment.removeValue(forKey: "MCPELAUNCHER_GOOGLE_EMAIL")
-        environment.removeValue(forKey: "MCPELAUNCHER_GOOGLE_TOKEN")
-        environment.removeValue(forKey: GoogleCredentialFileTransfer.environmentKey)
+        environment.removeValue(forKey: RuntimeClientWrapperEnvironment.googleCredentialFileKey)
         environment["SDL_AUDIODRIVER"] = ProcessInfo.processInfo.environment["SDL_AUDIODRIVER"] ?? "coreaudio"
         environment["AUDIO_SAMPLE_RATE"] = ProcessInfo.processInfo.environment["AUDIO_SAMPLE_RATE"] ?? "48000"
 
@@ -275,7 +263,7 @@ public struct RuntimeLauncher: Sendable {
             try GoogleCredentialFileTransfer.writeCredential($0)
         }
         if let credentialFileURL {
-            environment[GoogleCredentialFileTransfer.environmentKey] = credentialFileURL.path
+            environment[RuntimeClientWrapperEnvironment.googleCredentialFileKey] = credentialFileURL.path
         }
 
         return LaunchCommand(

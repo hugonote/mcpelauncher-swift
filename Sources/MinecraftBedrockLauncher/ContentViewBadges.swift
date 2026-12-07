@@ -17,13 +17,6 @@ enum TitleIconBadge: Equatable {
     }
 }
 
-struct OfflineGlobeView: View {
-    var body: some View {
-        DrawOnSymbolView(systemName: "network.slash", size: 54)
-            .frame(width: 68, height: 68)
-    }
-}
-
 struct DrawOnSymbolView: View {
     var systemName: String
     var size: CGFloat

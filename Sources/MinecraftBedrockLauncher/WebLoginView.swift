@@ -22,10 +22,11 @@ final class WebLoginContainerView: NSView {
 struct WebLoginView: NSViewRepresentable {
     static let defaultURL = URL(string: "https://accounts.google.com/embedded/setup/v2/android?source=com.android.settings&xoauth_display_name=Android%20Phone&canFrp=1&canSk=1&lang=en&langCountry=en_us&hl=en-US&cc=us")!
 
-    var onToken: (String, String) -> Void
-    var onAccountIdentifier: (String) -> Void = { _ in }
-    var onConsentAccepted: () -> Void = {}
-    var onSetupFinished: () -> Void = {}
+    var onToken: (String) -> Void
+    var onAccountIdentifier: (String) -> Void
+    var onConsentAccepted: () -> Void
+    var onSetupFinished: () -> Void
+    var onLoadFailed: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(

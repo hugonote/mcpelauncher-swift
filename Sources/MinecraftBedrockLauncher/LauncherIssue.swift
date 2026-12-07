@@ -33,10 +33,6 @@ enum LauncherIssue: Equatable {
         self = Self.issue(forMessage: message)
     }
 
-    var isNetworkUnavailable: Bool {
-        self == .networkUnavailable
-    }
-
     var centerText: String {
         switch self {
         case .networkUnavailable:
@@ -117,7 +113,6 @@ enum LauncherIssue: Equatable {
 
     private static func isBundledHelperMissing(_ message: String) -> Bool {
         let missingMarkers = [
-            "was not found",
             "not found",
             "no such file"
         ]

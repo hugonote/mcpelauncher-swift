@@ -11,8 +11,7 @@ final class GameInstallerTests: XCTestCase {
             includeMinecraftLibrary: true
         )
         let versionsURL = temp.url.appendingPathComponent("versions", isDirectory: true)
-        let latest = LatestVersion(
-            packageName: "com.mojang.minecraftpe",
+        let latest = SupportedMinecraftVersion(
             versionName: "1.26.20.4",
             versionCode: 126200004
         )

@@ -20,11 +20,7 @@ struct VisualEffectBackground: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {
-        view.material = .hudWindow
-        view.blendingMode = .behindWindow
-        view.state = .active
-    }
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
 struct WindowConfigurator: NSViewRepresentable {

@@ -22,6 +22,23 @@ final class AppPathsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: otherHiddenURL.path))
     }
 
+    func testRemoveUnregisteredGameFilesKeepsInstalledVersionsAndClearsDownloads() throws {
+        let temp = try TemporaryDirectory()
+        let paths = AppPaths(baseURL: temp.url.appendingPathComponent("AppData", isDirectory: true))
+        try paths.ensureDirectories()
+        let installedURL = paths.versionsURL.appendingPathComponent("1.26.66.1", isDirectory: true)
+        let orphanURL = paths.versionsURL.appendingPathComponent("1.21.0.3", isDirectory: true)
+        let downloadURL = paths.downloadsURL.appendingPathComponent("972606601", isDirectory: true)
+        for url in [installedURL, orphanURL, downloadURL] {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
+
+        try paths.removeUnregisteredGameFiles(keeping: [installedURL])
+
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: paths.versionsURL.path), ["1.26.66.1"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: paths.downloadsURL.path), [])
+    }
+
     func testDeleteGameFilesRetriesInterruptedDirectoryRemoval() throws {
         let temp = try TemporaryDirectory()
         let paths = AppPaths(baseURL: temp.url.appendingPathComponent("AppData", isDirectory: true))

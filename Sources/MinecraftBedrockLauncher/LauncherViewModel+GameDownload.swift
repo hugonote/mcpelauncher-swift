@@ -166,7 +166,7 @@ extension LauncherViewModel {
             guard let credential = try loadStoredCredentialIfNeeded() else {
                 throw LauncherError.missingCredential
             }
-            let downloadable: LatestVersion
+            let downloadable: SupportedMinecraftVersion
             if let knownVersion = latestVersion {
                 downloadable = try await downloadableVersion(for: knownVersion)
             } else {
@@ -382,45 +382,13 @@ extension LauncherViewModel {
         }
     }
 
-    private func removeObsoleteMinecraftFiles(keeping installed: InstalledVersion) throws {
-        let fileManager = FileManager.default
-        let currentInstallPath = installed.installPath.standardizedFileURL.path
-
-        let existingVersions = try registry.load()
-        for version in existingVersions {
-            let path = version.installPath.standardizedFileURL.path
-            guard path != currentInstallPath, fileManager.fileExists(atPath: path) else {
-                continue
-            }
-            try fileManager.removeItem(at: version.installPath)
-        }
-
-        if fileManager.fileExists(atPath: paths.versionsURL.path) {
-            let versionDirectories = try fileManager.contentsOfDirectory(
-                at: paths.versionsURL,
-                includingPropertiesForKeys: [.isDirectoryKey],
-                options: [.skipsHiddenFiles]
-            )
-            for directory in versionDirectories {
-                let values = try directory.resourceValues(forKeys: [.isDirectoryKey])
-                guard values.isDirectory == true,
-                      directory.standardizedFileURL.path != currentInstallPath,
-                      !directory.lastPathComponent.hasPrefix(".install-") else {
-                    continue
-                }
-                try fileManager.removeItem(at: directory)
-            }
-        }
-
-        if fileManager.fileExists(atPath: paths.downloadsURL.path) {
-            let downloadItems = try fileManager.contentsOfDirectory(
-                at: paths.downloadsURL,
-                includingPropertiesForKeys: nil,
-                options: [.skipsHiddenFiles]
-            )
-            for item in downloadItems {
-                try fileManager.removeItem(at: item)
-            }
+    private func finishInstall(
+        of installed: InstalledVersion,
+        replacing replaced: InstalledVersion?,
+        isFreshInstall: Bool
+    ) throws {
+        if let replaced, replaced.versionCode != installed.versionCode {
+            try registry.remove(replaced)
         }
         try paths.removeUnregisteredGameFiles(keeping: registry.load().map(\.installPath))
         installedVersions = try registry.load()

@@ -2,15 +2,15 @@ import Foundation
 import MinecraftBedrockLauncherCore
 
 struct MinecraftVersionResolution {
-    var reportedLatest: LatestVersion
-    var downloadable: LatestVersion
-    var googlePlayLatestVersion: LatestVersion?
+    var reportedLatest: SupportedMinecraftVersion
+    var downloadable: SupportedMinecraftVersion
+    var googlePlayLatestVersion: SupportedMinecraftVersion?
     var newestSupportedVersion: SupportedMinecraftVersion?
     var usedSupportedFallback: Bool
 }
 
 struct DownloadableVersionResolution {
-    var downloadable: LatestVersion
+    var downloadable: SupportedMinecraftVersion
     var newestSupportedVersion: SupportedMinecraftVersion?
 }
 
@@ -127,8 +127,7 @@ extension LauncherViewModel {
     }
 
     func resolveDownloadableVersion(credential: GoogleCredential) async throws -> MinecraftVersionResolution {
-        let downloadCoordinator = makeMinecraftDownloadCoordinator()
-        let latest: LatestVersion
+        let latest: SupportedMinecraftVersion
         let usedSupportedFallback: Bool
         do {
             latest = try await googlePlayClient.latest(credential: credential)
@@ -150,7 +149,7 @@ extension LauncherViewModel {
         )
     }
 
-    private func supportedVersionFallback(after error: Error) async throws -> LatestVersion {
+    private func supportedVersionFallback(after error: Error) async throws -> SupportedMinecraftVersion {
         guard canUseSupportedVersionFallback(after: error) else {
             throw error
         }
@@ -168,13 +167,13 @@ extension LauncherViewModel {
         return false
     }
 
-    func downloadableVersion(for latest: LatestVersion) async throws -> LatestVersion {
+    func downloadableVersion(for latest: SupportedMinecraftVersion) async throws -> SupportedMinecraftVersion {
         let resolution = try await downloadableVersionResolution(for: latest)
         newestSupportedVersion = resolution.newestSupportedVersion
         return resolution.downloadable
     }
 
-    private func downloadableVersionResolution(for latest: LatestVersion) async throws -> DownloadableVersionResolution {
+    private func downloadableVersionResolution(for latest: SupportedMinecraftVersion) async throws -> DownloadableVersionResolution {
         let metadata = try await ensureCompatibilityPatch()
         updateSupportedMinecraftVersions(from: metadata)
         if let pinned = pinnedMinecraftVersion,

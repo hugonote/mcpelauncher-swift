@@ -256,7 +256,7 @@ public struct RuntimeManager: Sendable {
             throw LauncherError.runtimeInstallFailed("Runtime did not contain mcpelauncher Android shim libraries.")
         }
         guard hasGraphicsFrameworks(at: url) else {
-            throw LauncherError.runtimeInstallFailed("Runtime did not contain mvk-angle graphics frameworks.")
+            throw LauncherError.runtimeInstallFailed("Runtime did not contain the libEGL and libGLESv2 graphics libraries.")
         }
     }
 

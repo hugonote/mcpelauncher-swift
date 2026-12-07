@@ -1,4 +1,5 @@
 import Foundation
+import MinecraftBedrockClientWrapperSupport
 import XCTest
 @testable import MinecraftBedrockLauncherCore
 

@@ -7,8 +7,8 @@ import Network
 @MainActor
 final class LauncherViewModel: ObservableObject {
     @Published var credential: GoogleCredential?
-    @Published var latestVersion: LatestVersion?
-    @Published var googlePlayLatestVersion: LatestVersion?
+    @Published var latestVersion: SupportedMinecraftVersion?
+    @Published var googlePlayLatestVersion: SupportedMinecraftVersion?
     @Published var newestSupportedVersion: SupportedMinecraftVersion?
     @Published var selectedVersion: InstalledVersion? {
         didSet {
@@ -180,9 +180,12 @@ final class LauncherViewModel: ObservableObject {
     ) {
         self.paths = paths
         self.credentialStore = credentialStore
-        self.registry = InstalledVersionRegistry(paths: resolvedPaths)
-        self.processRunner = processRunner
-        try? preloadLocalStateForInitialLayout()
+        self.registry = InstalledVersionRegistry(paths: paths)
+        do {
+            try preloadLocalStateForInitialLayout()
+        } catch {
+            show(error)
+        }
         startNetworkMonitor()
     }
 

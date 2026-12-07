@@ -359,6 +359,11 @@ struct MinecraftBedrockLauncherApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
+        .onChange(of: appDelegate.isInitialStartupComplete) { _, isComplete in
+            if isComplete {
+                openWindow(id: "main")
+            }
+        }
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Minecraft Bedrock Launcher") {

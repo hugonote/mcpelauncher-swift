@@ -98,6 +98,38 @@ public struct AppPaths: Equatable, Sendable {
         try fileManager.createDirectory(at: downloadsURL, withIntermediateDirectories: true)
     }
 
+    public func removeUnregisteredGameFiles(keeping installPaths: [URL]) throws {
+        let fileManager = FileManager.default
+        let keptPaths = Set(installPaths.map { $0.standardizedFileURL.path })
+
+        if fileManager.fileExists(atPath: versionsURL.path) {
+            let versionDirectories = try fileManager.contentsOfDirectory(
+                at: versionsURL,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            )
+            for directory in versionDirectories {
+                let values = try directory.resourceValues(forKeys: [.isDirectoryKey])
+                guard values.isDirectory == true,
+                      !keptPaths.contains(directory.standardizedFileURL.path) else {
+                    continue
+                }
+                try fileManager.removeItem(at: directory)
+            }
+        }
+
+        if fileManager.fileExists(atPath: downloadsURL.path) {
+            let downloadItems = try fileManager.contentsOfDirectory(
+                at: downloadsURL,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            )
+            for item in downloadItems {
+                try fileManager.removeItem(at: item)
+            }
+        }
+    }
+
     private func removeItemWithRetry(at url: URL, fileManager: FileManager) throws {
         for attempt in 0..<3 {
             guard fileManager.fileExists(atPath: url.path) else {

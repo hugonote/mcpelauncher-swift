@@ -97,11 +97,10 @@ extension LauncherViewModel {
         runtimeState = installedRuntimeState(detail: "Using installed runtime.")
     }
 
-    private func updateRuntimeIfNeeded() async {
-        if let override = runtimeOverrideURL() {
-            canSkipRuntimeUpdateCheck = false
-            runtimeState = RuntimeState(phase: .ready, version: "override", detail: override.path)
-            return
+    private func installedRuntimeState(detail: String) -> RuntimeState {
+        let manager = runtimeManager
+        guard manager.hasInstalledRuntime(version: LauncherPreferences.runtimeVersion) else {
+            return RuntimeState(phase: .missing, detail: "Runtime is not installed.")
         }
         return RuntimeState(phase: .ready, version: manager.installedMetadata()?.version ?? "Installed", detail: detail)
     }
@@ -252,21 +251,8 @@ extension LauncherViewModel {
         return String(format: "Downloading runtime %.1f%%", percent)
     }
 
-    func runtimeOverrideURL() -> URL? {
-        guard let override = ProcessInfo.processInfo.environment["MCPELAUNCHER_RUNTIME_PATH"], !override.isEmpty else {
-            return nil
-        }
-        let url = URL(fileURLWithPath: override, isDirectory: true)
-        return (try? RuntimeLauncher(processRunner: processRunner).runtimeExecutable(in: url)) == nil ? nil : url
-    }
-
     func runtimePathForReadyRuntime() -> URL? {
-        if let override = runtimeOverrideURL() {
-            runtimeState = RuntimeState(phase: .ready, version: "override", detail: override.path)
-            return override
-        }
-
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
+        let manager = runtimeManager
         guard manager.hasInstalledRuntime(version: LauncherPreferences.runtimeVersion) else {
             return nil
         }

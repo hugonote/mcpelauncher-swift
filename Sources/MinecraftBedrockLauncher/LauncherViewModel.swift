@@ -112,7 +112,7 @@ final class LauncherViewModel: ObservableObject {
     }
 
     var preferredWindowWidth: CGFloat {
-        guard let email = displayCredentialEmail else {
+        guard let email = credential?.email else {
             return 300
         }
         return min(max(300, CGFloat(email.count * 7 + 180)), 420)

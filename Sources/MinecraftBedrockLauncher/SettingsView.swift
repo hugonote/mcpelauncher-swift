@@ -1,4 +1,3 @@
-import AppKit
 import MinecraftBedrockLauncherCore
 import SwiftUI
 

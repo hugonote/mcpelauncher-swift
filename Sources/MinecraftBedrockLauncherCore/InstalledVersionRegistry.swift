@@ -2,17 +2,7 @@ import Foundation
 
 public final class InstalledVersionRegistry: Sendable {
     private let registryURL: URL
-    private let fileManager: FileManager
-    private let encoder: JSONEncoder
-    private let decoder: JSONDecoder
-
-    public init(registryURL: URL, fileManager: FileManager = .default) {
-        self.registryURL = registryURL
-        self.fileManager = fileManager
-        self.encoder = JSONEncoder()
-        self.encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        self.decoder = JSONDecoder()
-    }
+    private var fileManager: FileManager { .default }
 
     public init(paths: AppPaths) {
         self.registryURL = paths.installedVersionsURL
@@ -23,7 +13,7 @@ public final class InstalledVersionRegistry: Sendable {
             return []
         }
         let data = try Data(contentsOf: registryURL)
-        return try decoder.decode([InstalledVersion].self, from: data)
+        return try JSONDecoder().decode([InstalledVersion].self, from: data)
             .filter { isInstalled($0) }
             .sorted { $0.installedAt > $1.installedAt }
     }

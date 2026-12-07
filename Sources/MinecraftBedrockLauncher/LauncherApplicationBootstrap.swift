@@ -1,6 +1,5 @@
 import AppKit
 import MinecraftBedrockLauncherCore
-import SwiftUI
 
 @MainActor
 enum LauncherApplicationBootstrap {

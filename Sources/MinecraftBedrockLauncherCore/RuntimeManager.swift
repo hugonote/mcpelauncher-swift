@@ -9,9 +9,7 @@ public struct RuntimeManager: Sendable {
 
     private let paths: AppPaths
     private let processRunner: ProcessRunning
-    private let fileManager: FileManager
-    private let decoder = JSONDecoder()
-    private let encoder = JSONEncoder()
+    private var fileManager: FileManager { .default }
 
     public init(
         paths: AppPaths,
@@ -35,7 +33,6 @@ public struct RuntimeManager: Sendable {
             )
             try? fileManager.removeItem(at: folderURL)
         }
-        return try? decoder.decode(RuntimeMetadata.self, from: data)
     }
 
     public func hasInstalledRuntime(version: String? = nil) -> Bool {
@@ -113,7 +110,7 @@ public struct RuntimeManager: Sendable {
             assetName: release.assetName,
             sourceURL: release.downloadURL
         )
-        try write(metadata, into: stagingURL)
+        try metadata.writeJSON(to: stagingURL.appendingPathComponent("runtime.json", isDirectory: false))
         try replaceInstalledRuntime(with: stagingURL)
         return metadata
     }
@@ -182,7 +179,7 @@ public struct RuntimeManager: Sendable {
             isDirectory: false
         )
         if fileManager.isExecutableFile(atPath: armClientURL.path) {
-            try copyAppleSiliconRuntime(from: contentsURL, to: destinationURL)
+            try copyAppleSiliconRuntime(client: armClientURL, from: contentsURL, to: destinationURL)
             return
         }
 
@@ -202,15 +199,11 @@ public struct RuntimeManager: Sendable {
         }
     }
 
-    private func copyAppleSiliconRuntime(from contentsURL: URL, to destinationURL: URL) throws {
+    private func copyAppleSiliconRuntime(client executableURL: URL, from contentsURL: URL, to destinationURL: URL) throws {
         let binDestinationURL = destinationURL.appendingPathComponent("bin", isDirectory: true)
         try fileManager.createDirectory(at: binDestinationURL, withIntermediateDirectories: true)
 
-        let executableURL = contentsURL.appendingPathComponent(
-            "MacOS/mcpelauncher-client-arm64-v8a",
-            isDirectory: false
-        )
-        try copyItemReplacingExisting(
+        try fileManager.copyItemReplacingExisting(
             from: executableURL,
             to: binDestinationURL.appendingPathComponent("mcpelauncher-client", isDirectory: false)
         )

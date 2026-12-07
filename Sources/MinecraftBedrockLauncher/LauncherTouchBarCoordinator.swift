@@ -19,7 +19,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
     private var touchBar: NSTouchBar?
     private var progressView: LauncherTouchBarProgressView?
     private var primaryButton: NSButton?
-    private var signInButton: NSButton?
 
     init(configuration: LauncherTouchBarConfiguration) {
         self.configuration = configuration
@@ -222,8 +221,7 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
 
     private func signInItem() -> NSTouchBarItem {
         let item = NSCustomTouchBarItem(identifier: ItemID.signIn)
-        let button = signInButton ?? NSButton(title: "Sign In…", target: self, action: #selector(signIn))
-        signInButton = button
+        let button = NSButton(title: "Sign In…", target: self, action: #selector(signIn))
         setupButton(button)
         button.imagePosition = .imageLeading
         button.attributedTitle = NSAttributedString(
@@ -233,16 +231,10 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
         button.image = Self.symbol("person.crop.circle.badge.plus", accessibilityLabel: "Sign In")
         button.toolTip = "Sign In"
         button.setAccessibilityLabel("Sign In")
-        if let widthConstraint = button.constraints.first(where: { $0.identifier == TouchBarMetrics.signInWidthConstraintID }) {
-            widthConstraint.constant = TouchBarMetrics.signInButtonWidth
-        } else {
-            let widthConstraint = button.widthAnchor.constraint(equalToConstant: TouchBarMetrics.signInButtonWidth)
-            widthConstraint.identifier = TouchBarMetrics.signInWidthConstraintID
-            NSLayoutConstraint.activate([
-                widthConstraint,
-                button.heightAnchor.constraint(equalToConstant: TouchBarMetrics.height)
-            ])
-        }
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: TouchBarMetrics.signInButtonWidth),
+            button.heightAnchor.constraint(equalToConstant: TouchBarMetrics.height)
+        ])
         item.view = button
         item.visibilityPriority = .high
         return item
@@ -301,7 +293,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
         if let primaryButton {
             updatePrimaryButton(primaryButton, state: configuration.state)
         }
-        signInButton?.isHidden = !configuration.state.isSignInVisible
     }
 
     private func setupButton(_ button: NSButton) {

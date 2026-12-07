@@ -14,9 +14,7 @@ public struct CompatibilityPatchManager: Sendable {
 
     private let paths: AppPaths
     private let processRunner: ProcessRunning
-    private let fileManager: FileManager
-    private let decoder = JSONDecoder()
-    private let encoder = JSONEncoder()
+    private var fileManager: FileManager { .default }
 
     public init(
         paths: AppPaths,
@@ -27,10 +25,7 @@ public struct CompatibilityPatchManager: Sendable {
     }
 
     public func installedMetadata() -> CompatibilityPatchMetadata? {
-        guard let data = try? Data(contentsOf: paths.compatibilityPatchMetadataURL) else {
-            return nil
-        }
-        return try? decoder.decode(CompatibilityPatchMetadata.self, from: data)
+        CompatibilityPatchMetadata.readJSON(at: paths.compatibilityPatchMetadataURL)
     }
 
     public func installedPatchPath(for versionCode: Int, allowsUnsupported: Bool) -> URL? {
@@ -93,8 +88,7 @@ public struct CompatibilityPatchManager: Sendable {
                 installedAt: metadata.installedAt
             )
             if refreshed != metadata {
-                try writeModManifest(patch, to: metadata.installPath.appendingPathComponent("mod.json", isDirectory: false))
-                try write(refreshed)
+                try refreshed.writeJSON(to: paths.compatibilityPatchMetadataURL)
             }
             return refreshed
         }
@@ -135,7 +129,7 @@ public struct CompatibilityPatchManager: Sendable {
             installPath: installPath,
             supportedVersions: patch.supportedVersions
         )
-        try write(metadata)
+        try metadata.writeJSON(to: paths.compatibilityPatchMetadataURL)
         return metadata
     }
 

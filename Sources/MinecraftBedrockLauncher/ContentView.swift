@@ -1,5 +1,4 @@
 import Foundation
-import MinecraftBedrockLauncherCore
 import SwiftUI
 import AppKit
 

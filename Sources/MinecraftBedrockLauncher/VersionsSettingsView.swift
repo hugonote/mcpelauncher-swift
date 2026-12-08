@@ -153,20 +153,15 @@ struct VersionsSettingsView: View {
     }
 
     private var minecraftListings: [MinecraftVersionListing] {
-        var listings = MinecraftVersionCatalog.listings(
+        let installed = model.installedVersions.map {
+            SupportedMinecraftVersion(versionName: $0.versionName, versionCode: $0.versionCode)
+        }
+        return MinecraftVersionCatalog.listings(
             supported: model.supportedMinecraftVersions,
             releases: model.minecraftReleases,
-            includesUnsupported: allowUnsupportedMinecraftVersions
+            includesUnsupported: allowUnsupportedMinecraftVersions,
+            alwaysListed: installed + [model.pinnedMinecraftVersion].compactMap { $0 }
         )
-        if let pinned = model.pinnedMinecraftVersion, !listings.contains(where: { $0.versionCode == pinned.versionCode }) {
-            listings.append(MinecraftVersionListing(
-                versionName: pinned.versionName,
-                versionCode: pinned.versionCode,
-                isSupported: model.supportedMinecraftVersions.contains(pinned)
-            ))
-            listings.sort { $0.versionCode > $1.versionCode }
-        }
-        return listings
     }
 
     private var minecraftVersionPicker: some View {
@@ -243,14 +238,7 @@ struct VersionsSettingsView: View {
     }
 
     private func installedSubtitle(for version: InstalledVersion) -> String {
-        var parts: [String] = []
-        if let size = installedVersionSizes[version.versionCode] {
-            parts.append(SettingsFormat.bytes(size))
-        }
-        if isInUse(version) {
-            parts.append("In use")
-        }
-        return parts.isEmpty ? " " : parts.joined(separator: " · ")
+        installedVersionSizes[version.versionCode].map(SettingsFormat.bytes) ?? " "
     }
 
     private func isInUse(_ version: InstalledVersion) -> Bool {

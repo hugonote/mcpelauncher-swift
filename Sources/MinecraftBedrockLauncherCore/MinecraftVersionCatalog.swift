@@ -49,7 +49,8 @@ public struct MinecraftVersionCatalog: Sendable {
     public static func listings(
         supported: [SupportedMinecraftVersion],
         releases: [SupportedMinecraftVersion],
-        includesUnsupported: Bool
+        includesUnsupported: Bool,
+        alwaysListed: [SupportedMinecraftVersion] = []
     ) -> [MinecraftVersionListing] {
         var byCode: [Int: MinecraftVersionListing] = [:]
         if includesUnsupported, let oldestSupported = supported.map(\.versionCode).min() {
@@ -60,6 +61,14 @@ public struct MinecraftVersionCatalog: Sendable {
                     isSupported: false
                 )
             }
+        }
+        let supportedCodes = Set(supported.map(\.versionCode))
+        for version in alwaysListed {
+            byCode[version.versionCode] = MinecraftVersionListing(
+                versionName: version.versionName,
+                versionCode: version.versionCode,
+                isSupported: supportedCodes.contains(version.versionCode)
+            )
         }
         for version in supported {
             byCode[version.versionCode] = MinecraftVersionListing(

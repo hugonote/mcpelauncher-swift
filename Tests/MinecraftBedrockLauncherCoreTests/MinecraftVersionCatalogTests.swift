@@ -19,4 +19,20 @@ final class MinecraftVersionCatalogTests: XCTestCase {
             [20]
         )
     }
+
+    func testInstalledVersionMissingFromVersionDBIsStillListed() {
+        let supported = [SupportedMinecraftVersion(versionName: "1.1", versionCode: 20)]
+        let installed = [SupportedMinecraftVersion(versionName: "1.4", versionCode: 40)]
+
+        for includesUnsupported in [true, false] {
+            let listings = MinecraftVersionCatalog.listings(
+                supported: supported,
+                releases: supported,
+                includesUnsupported: includesUnsupported,
+                alwaysListed: installed
+            )
+            XCTAssertEqual(listings.map(\.versionCode), [40, 20])
+            XCTAssertEqual(listings.map(\.isSupported), [false, true])
+        }
+    }
 }

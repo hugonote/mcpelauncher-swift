@@ -22,7 +22,7 @@ final class WebLoginContainerView: NSView {
 struct WebLoginView: NSViewRepresentable {
     static let defaultURL = URL(string: "https://accounts.google.com/embedded/setup/v2/android?source=com.android.settings&xoauth_display_name=Android%20Phone&canFrp=1&canSk=1&lang=en&langCountry=en_us&hl=en-US&cc=us")!
 
-    var onToken: (String) -> Void
+    var onToken: (String, String) -> Void
     var onAccountIdentifier: (String) -> Void
     var onConsentAccepted: () -> Void
     var onSetupFinished: () -> Void
@@ -112,7 +112,7 @@ struct WebLoginView: NSViewRepresentable {
     )
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKHTTPCookieStoreObserver, WKScriptMessageHandler {
-        private let onToken: (String) -> Void
+        private let onToken: (String, String) -> Void
         private let onAccountIdentifier: (String) -> Void
         private let onConsentAccepted: () -> Void
         private let onSetupFinished: () -> Void
@@ -122,7 +122,7 @@ struct WebLoginView: NSViewRepresentable {
         private var lastAccountIdentifier: String?
 
         init(
-            onToken: @escaping (String) -> Void,
+            onToken: @escaping (String, String) -> Void,
             onAccountIdentifier: @escaping (String) -> Void,
             onConsentAccepted: @escaping () -> Void,
             onSetupFinished: @escaping () -> Void,
@@ -198,6 +198,7 @@ struct WebLoginView: NSViewRepresentable {
 
         private func collectCookies(from cookieStore: WKHTTPCookieStore) {
             cookieStore.getAllCookies { cookies in
+                let userID = cookies.first(where: { $0.name == "user_id" })?.value ?? ""
                 let token = cookies.first(where: { $0.name == "oauth_token" })?.value
                 let accountIdentifier = cookies.first(where: { $0.name == "Email" })?.value ??
                     cookies.first(where: { $0.name == "LSID" })?.value
@@ -210,7 +211,7 @@ struct WebLoginView: NSViewRepresentable {
                 if let token, !token.isEmpty, token != self.lastToken {
                     self.lastToken = token
                     DispatchQueue.main.async {
-                        self.onToken(token)
+                        self.onToken(token, userID)
                     }
                 }
             }

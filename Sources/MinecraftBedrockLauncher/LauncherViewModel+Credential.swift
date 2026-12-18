@@ -53,13 +53,13 @@ extension LauncherViewModel {
         }
     }
 
-    func completeLogin(email: String, oauthToken: String) async -> Bool {
+    func completeLogin(email: String, userID: String, oauthToken: String) async -> Bool {
         do {
             try Task.checkCancellation()
             hasVerifiedMinecraftAccess = false
             clearMessages()
             downloadState = DownloadState(phase: .authenticating)
-            let savedCredential = try await googlePlayClient.auth(email: email, oauthToken: oauthToken)
+            let savedCredential = try await googlePlayClient.auth(email: email, userID: userID, oauthToken: oauthToken)
             try Task.checkCancellation()
             try credentialStore.saveCredential(savedCredential)
             credential = savedCredential

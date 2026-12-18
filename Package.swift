@@ -26,22 +26,16 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.38.0"),
+        .package(url: "https://github.com/hugonote/FinskyKit.git", from: "0.1.1"),
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1")
     ],
     targets: [
         .target(
-            name: "GooglePlayAPI",
-            dependencies: [
-                .product(name: "SwiftProtobuf", package: "swift-protobuf")
-            ],
-            linkerSettings: [
-                .linkedLibrary("z")
-            ]
-        ),
-        .target(
             name: "MinecraftBedrockLauncherCore",
-            dependencies: ["GooglePlayAPI", "MinecraftBedrockClientWrapperSupport"]
+            dependencies: [
+                .product(name: "FinskyKit", package: "FinskyKit"),
+                "MinecraftBedrockClientWrapperSupport"
+            ]
         ),
         .executableTarget(
             name: "MinecraftBedrockLauncher",
@@ -68,10 +62,6 @@ let package = Package(
             name: "MinecraftBedrockClientWrapperSupport"
         ),
         .testTarget(
-            name: "GooglePlayAPITests",
-            dependencies: ["GooglePlayAPI"]
-        ),
-        .testTarget(
             name: "MinecraftBedrockLauncherTests",
             dependencies: [
                 "MinecraftBedrockLauncher",
@@ -81,7 +71,7 @@ let package = Package(
         .testTarget(
             name: "MinecraftBedrockLauncherCoreTests",
             dependencies: [
-                "GooglePlayAPI",
+                .product(name: "FinskyKit", package: "FinskyKit"),
                 "MinecraftBedrockLauncherCore",
                 "MinecraftBedrockClientWrapperSupport"
             ]

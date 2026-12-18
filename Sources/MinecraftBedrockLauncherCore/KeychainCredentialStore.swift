@@ -11,7 +11,6 @@ public final class KeychainCredentialStore: CredentialStore, Sendable {
     private let service = "local.minecraft.bedrock.swift-launcher"
     private let account = "google-play"
     private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
 
     public init() {}
 
@@ -34,7 +33,22 @@ public final class KeychainCredentialStore: CredentialStore, Sendable {
         guard let data = item as? Data else {
             throw KeychainError.invalidData
         }
-        return try decoder.decode(GoogleCredential.self, from: data)
+        return try Self.decodeCredential(data)
+    }
+
+    static func decodeCredential(_ data: Data) throws -> GoogleCredential {
+        let decoder = JSONDecoder()
+        do {
+            return try decoder.decode(GoogleCredential.self, from: data)
+        } catch DecodingError.keyNotFound(let key, let context) where key.stringValue == "userID" {
+            guard var saved = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  var play = saved["finskyCredential"] as? [String: Any] else {
+                throw DecodingError.keyNotFound(key, context)
+            }
+            play["userID"] = saved["userID"] as? String ?? ""
+            saved["finskyCredential"] = play
+            return try decoder.decode(GoogleCredential.self, from: JSONSerialization.data(withJSONObject: saved))
+        }
     }
 
     public func saveCredential(_ credential: GoogleCredential) throws {

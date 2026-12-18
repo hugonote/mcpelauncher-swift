@@ -96,6 +96,7 @@ SPARKLE_LICENSE="$(find "$PACKAGE_DIR/.build/checkouts/Sparkle" -maxdepth 2 -nam
 if [[ -n "$SPARKLE_LICENSE" ]]; then
   cp "$SPARKLE_LICENSE" "$APP_DIR/Contents/Resources/Licenses/Sparkle-LICENSE.txt"
 fi
+cp "$PACKAGE_DIR/.build/checkouts/FinskyKit/LICENSE" "$APP_DIR/Contents/Resources/Licenses/FinskyKit-LICENSE.txt"
 SWIFT_PROTOBUF_LICENSE="$(find "$PACKAGE_DIR/.build/checkouts/swift-protobuf" -maxdepth 1 -name 'LICENSE*' -type f -print -quit 2>/dev/null || true)"
 if [[ -n "$SWIFT_PROTOBUF_LICENSE" ]]; then
   cp "$SWIFT_PROTOBUF_LICENSE" "$APP_DIR/Contents/Resources/Licenses/SwiftProtobuf-LICENSE.txt"

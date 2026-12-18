@@ -40,7 +40,7 @@ final class LauncherViewModelTests: XCTestCase {
                 task?.cancel()
             }
         }
-        task = Task { await model.completeLogin(email: "player@example.com", oauthToken: "token") }
+        task = Task { await model.completeLogin(email: "player@example.com", userID: "1", oauthToken: "token") }
         let succeeded = await task?.value
         observer.cancel()
 

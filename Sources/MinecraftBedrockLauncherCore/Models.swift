@@ -1,5 +1,5 @@
 import Foundation
-import GooglePlayAPI
+import FinskyKit
 
 let minecraftABI = "arm64-v8a"
 
@@ -148,7 +148,7 @@ public struct RuntimeMetadata: Codable, Equatable, Sendable {
 public struct GoogleCredential: Codable, Equatable, Sendable {
     public var email: String
     public var masterToken: String
-    public var googlePlayCredential: GooglePlayCredential?
+    public var googlePlayCredential: FinskyCredential?
 
     private enum CodingKeys: String, CodingKey {
         case email
@@ -159,7 +159,7 @@ public struct GoogleCredential: Codable, Equatable, Sendable {
     public init(
         email: String,
         masterToken: String,
-        googlePlayCredential: GooglePlayCredential? = nil
+        googlePlayCredential: FinskyCredential? = nil
     ) {
         self.email = email
         self.masterToken = masterToken

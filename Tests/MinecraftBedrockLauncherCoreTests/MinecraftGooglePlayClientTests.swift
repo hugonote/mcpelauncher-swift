@@ -1,13 +1,16 @@
-import GooglePlayAPI
+import FinskyKit
 import XCTest
 @testable import MinecraftBedrockLauncherCore
 
 final class MinecraftGooglePlayClientTests: XCTestCase {
-    func testGooglePlayErrorsMapToTheLauncherErrorsTheViewModelActsOn() {
-        func map(_ error: GooglePlayError) -> LauncherError {
-            MinecraftGooglePlayClient.mapGooglePlayError(error)
+    func testFinskyErrorsMapToTheLauncherErrorsTheViewModelActsOn() {
+        func map(_ error: FinskyError) -> LauncherError {
+            MinecraftGooglePlayClient.mapFinskyError(error)
         }
 
+        XCTAssertEqual(map(.notOwned(packageName: "p")), .minecraftNotOwned)
+        XCTAssertEqual(map(.notPurchased(packageName: "p")), .minecraftNotOwned)
+        XCTAssertEqual(map(.unavailable(packageName: "p", message: "deliveryResponse(status=2)")), .minecraftNotOwned)
         XCTAssertEqual(map(.noEntitlement(packageName: "p")), .minecraftNotOwned)
         XCTAssertEqual(map(.httpStatus(code: 401, body: "DF-DFERH-01")), .googlePlayCredentialRequiresSignIn)
         guard case .googlePlayRetrievalFailed = map(.invalidResponse("displayError=Error. DF-DFERH-01")) else {
@@ -24,10 +27,17 @@ final class MinecraftGooglePlayClientTests: XCTestCase {
          "finskyCredential":{"email":"player@example.com","masterToken":"m","authCookie":"c",
            "device":{"androidID":1,"securityToken":2,"serial":"s","macAddress":"aa","meid":"1"}}}
         """
-        let credential = try JSONDecoder().decode(GoogleCredential.self, from: Data(saved.utf8))
+        let credential = try KeychainCredentialStore.decodeCredential(Data(saved.utf8))
+        XCTAssertEqual(credential.googlePlayCredential?.userID, "1")
+        let withoutID = saved.replacingOccurrences(of: #","userID":"1""#, with: "")
+        let migrated = try KeychainCredentialStore.decodeCredential(Data(withoutID.utf8))
+        XCTAssertEqual(migrated.googlePlayCredential?.userID, "")
+        XCTAssertEqual(migrated.googlePlayCredential?.authCookie, "c")
 
         XCTAssertEqual(credential.googlePlayCredential?.authCookie, "c")
-        let encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(credential)) as? [String: Any])
+        let data = try JSONEncoder().encode(credential)
+        XCTAssertEqual(try KeychainCredentialStore.decodeCredential(data), credential)
+        let encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(Set(encoded.keys), ["email", "masterToken", "finskyCredential"])
     }
 }

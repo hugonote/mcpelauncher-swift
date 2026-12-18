@@ -1,18 +1,19 @@
 import Foundation
-import GooglePlayAPI
+import FinskyKit
 
 public struct MinecraftGooglePlayClient: Sendable {
     public static let minecraftPackageName = "com.mojang.minecraftpe"
 
-    private let client = GooglePlayClient()
+    private let client = FinskyClient()
 
     public init() {}
 
-    public func auth(email: String, oauthToken: String) async throws -> GoogleCredential {
+    public func auth(email: String, userID: String, oauthToken: String) async throws -> GoogleCredential {
         try await mappingErrors {
             let credential = try await client.auth(
                 accessToken: oauthToken,
-                fallbackEmail: email.isEmpty ? nil : email
+                fallbackEmail: email.isEmpty ? nil : email,
+                userID: userID
             )
             guard let email = credential.email, !email.isEmpty else {
                 throw LauncherError.googlePlayCredentialRequiresSignIn
@@ -29,6 +30,7 @@ public struct MinecraftGooglePlayClient: Sendable {
         try await mappingErrors {
             let version = try await client.latest(
                 packageName: Self.minecraftPackageName,
+                abi: minecraftABI,
                 credential: try googlePlayCredential(from: credential)
             )
             return SupportedMinecraftVersion(
@@ -48,6 +50,7 @@ public struct MinecraftGooglePlayClient: Sendable {
             try await client.download(
                 packageName: Self.minecraftPackageName,
                 versionCode: versionCode,
+                abi: minecraftABI,
                 credential: try googlePlayCredential(from: credential),
                 outputDirectory: outputDirectory
             ) { event in
@@ -66,6 +69,7 @@ public struct MinecraftGooglePlayClient: Sendable {
             try await client.checkDownloadAccess(
                 packageName: Self.minecraftPackageName,
                 versionCode: versionCode,
+                abi: minecraftABI,
                 credential: try googlePlayCredential(from: credential)
             )
         }
@@ -74,27 +78,29 @@ public struct MinecraftGooglePlayClient: Sendable {
     private func mappingErrors<T>(_ work: () async throws -> T) async throws -> T {
         do {
             return try await work()
-        } catch let error as GooglePlayError {
-            throw Self.mapGooglePlayError(error)
+        } catch let error as FinskyError {
+            throw Self.mapFinskyError(error)
         }
     }
 
-    private func googlePlayCredential(from credential: GoogleCredential) throws -> GooglePlayCredential {
+    private func googlePlayCredential(from credential: GoogleCredential) throws -> FinskyCredential {
         guard let googlePlayCredential = credential.googlePlayCredential else {
             throw LauncherError.googlePlayCredentialRequiresSignIn
         }
         return googlePlayCredential
     }
 
-    static func mapGooglePlayError(_ error: GooglePlayError) -> LauncherError {
+    static func mapFinskyError(_ error: FinskyError) -> LauncherError {
         switch error {
-        case .noEntitlement:
+        case .notOwned, .notPurchased, .noEntitlement:
+            return .minecraftNotOwned
+        case .unavailable(_, let message) where message.localizedCaseInsensitiveContains("deliveryResponse(status=2"):
             return .minecraftNotOwned
         case .httpStatus(let code, _) where code == 401:
             return .googlePlayCredentialRequiresSignIn
         case .invalidAuthResponse:
             return .googlePlayCredentialRequiresSignIn
-        case _ where error.isServerRetrievalFailure:
+        case _ where error.localizedDescription.localizedCaseInsensitiveContains("DF-DFERH-01"):
             return .googlePlayRetrievalFailed(error.localizedDescription)
         default:
             return .googlePlayFailed(error.localizedDescription)

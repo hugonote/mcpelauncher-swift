@@ -81,9 +81,10 @@ public struct RuntimeManager: Sendable {
             .appendingPathComponent("\(Self.installFolderPrefix)\(UUID().uuidString)", isDirectory: true)
         let downloadURL = tempRoot.appendingPathComponent(release.assetName, isDirectory: false)
         let mountURL = tempRoot.appendingPathComponent("mount", isDirectory: true)
-        let stagingURL = paths.baseURL.appendingPathComponent("Runtime.installing", isDirectory: true)
+        let stagingURL = paths.baseURL.appendingPathComponent("Runtime.installing-\(UUID().uuidString)", isDirectory: true)
         try fileManager.createDirectory(at: tempRoot, withIntermediateDirectories: true)
         defer {
+            try? fileManager.removeItem(at: stagingURL)
             try? fileManager.removeItem(at: tempRoot)
         }
 
@@ -103,7 +104,7 @@ public struct RuntimeManager: Sendable {
         }
 
         try Task.checkCancellation()
-        try fileManager.replaceDirectory(at: stagingURL)
+        try fileManager.createDirectory(at: stagingURL, withIntermediateDirectories: true)
         try installRuntimeFromDMG(downloadURL, mountURL: mountURL, stagingURL: stagingURL)
 
         try validateRuntime(at: stagingURL)
@@ -114,7 +115,7 @@ public struct RuntimeManager: Sendable {
         )
         try metadata.writeJSON(to: stagingURL.appendingPathComponent("runtime.json", isDirectory: false))
         try Task.checkCancellation()
-        try replaceInstalledRuntime(with: stagingURL)
+        try fileManager.installStagedDirectory(stagingURL, at: paths.runtimeURL)
         return metadata
     }
 
@@ -302,11 +303,6 @@ public struct RuntimeManager: Sendable {
             return url
         }
         throw LauncherError.runtimeInstallFailed("Downloaded runtime did not contain a .app bundle.")
-    }
-
-    private func replaceInstalledRuntime(with stagingURL: URL) throws {
-        try fileManager.removeItemIfPresent(at: paths.runtimeURL)
-        try fileManager.moveItem(at: stagingURL, to: paths.runtimeURL)
     }
 
     private func sha256(of fileURL: URL) throws -> String {

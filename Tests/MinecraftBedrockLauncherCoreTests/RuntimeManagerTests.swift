@@ -2,6 +2,23 @@ import XCTest
 @testable import MinecraftBedrockLauncherCore
 
 final class RuntimeManagerTests: XCTestCase {
+    func testStagedReplacementPreservesOriginalOnFailureAndSwapsOnSuccess() throws {
+        let temp = try TemporaryDirectory()
+        let manager = FileManager.default
+        let runtime = temp.url.appendingPathComponent("Runtime", isDirectory: true)
+        let staging = temp.url.appendingPathComponent("staging", isDirectory: true)
+        try manager.createDirectory(at: runtime, withIntermediateDirectories: true)
+        try Data("old".utf8).write(to: runtime.appendingPathComponent("client"))
+        XCTAssertThrowsError(try manager.installStagedDirectory(staging, at: runtime))
+        XCTAssertEqual(try Data(contentsOf: runtime.appendingPathComponent("client")), Data("old".utf8))
+
+        try manager.createDirectory(at: staging, withIntermediateDirectories: true)
+        try Data("new".utf8).write(to: staging.appendingPathComponent("client"))
+        try manager.installStagedDirectory(staging, at: runtime)
+        XCTAssertEqual(try Data(contentsOf: runtime.appendingPathComponent("client")), Data("new".utf8))
+        XCTAssertEqual(try Data(contentsOf: staging.appendingPathComponent("client")), Data("old".utf8))
+    }
+
     func testReleaseListLeavesOutVersionsThatCannotInstallOnAppleSilicon() {
         func release(_ tag: String, prerelease: Bool = false) -> GitHubRelease {
             GitHubRelease(

@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 extension FileManager {
@@ -29,6 +30,16 @@ extension FileManager {
         let name = (try? String(contentsOf: nameURL, encoding: .utf8))?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return name.isEmpty ? url.lastPathComponent : name
+    }
+
+    func installStagedDirectory(_ staged: URL, at destination: URL) throws {
+        if !fileExists(atPath: destination.path) {
+            try moveItem(at: staged, to: destination)
+            return
+        }
+        guard renamex_np(staged.path, destination.path, UInt32(RENAME_SWAP)) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
     }
 
     public func replaceDirectory(at url: URL) throws {

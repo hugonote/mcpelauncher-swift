@@ -198,14 +198,7 @@ public struct WorldBackupManager: @unchecked Sendable {
             if let current = world(at: originalURL) {
                 try backUp(current, isAutomatic: true, date: date)
             }
-            let previousURL = workURL.appendingPathComponent("previous", isDirectory: true)
-            try fileManager.moveItem(at: originalURL, to: previousURL)
-            do {
-                try fileManager.moveItem(at: extractURL, to: originalURL)
-            } catch {
-                try? fileManager.moveItem(at: previousURL, to: originalURL)
-                throw error
-            }
+            try fileManager.installStagedDirectory(extractURL, at: originalURL)
             return originalURL
         }
     }

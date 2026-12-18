@@ -41,6 +41,16 @@ final class LauncherViewModelTests: XCTestCase {
         XCTAssertEqual(model.runtimeState.phase, .installing)
     }
 
+    func testExistingWorldsAreProtectedBeforeFirstRecordedLaunch() throws {
+        let model = makeModel()
+        let game = InstalledVersion(versionName: "1.0", versionCode: 100, installPath: temporaryURL)
+        XCTAssertNotEqual(model.worldBackupPolicy(for: game, lastLaunchedVersionCode: 0), .all)
+        try FileManager.default.createDirectory(at: model.paths.minecraftWorldsURL, withIntermediateDirectories: true)
+        XCTAssertEqual(model.worldBackupPolicy(for: game, lastLaunchedVersionCode: 0), .all)
+        XCTAssertEqual(model.worldBackupPolicy(for: game, lastLaunchedVersionCode: 200), .all)
+        XCTAssertNotEqual(model.worldBackupPolicy(for: game, lastLaunchedVersionCode: 100), .all)
+    }
+
     func testCancelledVersionCheckDoesNotStayBusy() async {
         let model = makeModel(credential: GoogleCredential(email: "player@example.com", masterToken: "token"))
         var task: Task<Void, Never>?

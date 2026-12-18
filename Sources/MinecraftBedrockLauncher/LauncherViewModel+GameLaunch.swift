@@ -3,6 +3,20 @@ import Foundation
 import MinecraftBedrockLauncherCore
 
 extension LauncherViewModel {
+    func worldBackupPolicy(
+        for version: InstalledVersion,
+        lastLaunchedVersionCode: Int = LauncherPreferences.lastLaunchedMinecraftVersionCode
+    ) -> LaunchWorldBackup {
+        if lastLaunchedVersionCode == 0, FileManager.default.fileExists(atPath: paths.minecraftWorldsURL.path) {
+            return .all
+        }
+        return LaunchWorldBackup(
+            versionCode: version.versionCode,
+            lastLaunchedVersionCode: lastLaunchedVersionCode,
+            automatic: LauncherPreferences.automaticallyBackUpWorlds
+        )
+    }
+
     func playSelected(captureLog: Bool = false) async {
         guard validateLauncherBundle(), !isGameLaunchBlocked else {
             return
@@ -42,11 +56,7 @@ extension LauncherViewModel {
             let logURL = captureLog ? logURL(named: "launch-\(selectedVersion.versionName)") : nil
             let dataPath = paths.minecraftDataURL
             try applyRuntimeClientPreferences(dataPath: dataPath)
-            let backupPolicy = LaunchWorldBackup(
-                versionCode: selectedVersion.versionCode,
-                lastLaunchedVersionCode: LauncherPreferences.lastLaunchedMinecraftVersionCode,
-                automatic: LauncherPreferences.automaticallyBackUpWorlds
-            )
+            let backupPolicy = worldBackupPolicy(for: selectedVersion)
             if backupPolicy != .none {
                 try await backUpWorldsBeforeLaunch(of: selectedVersion, policy: backupPolicy)
             }

@@ -229,7 +229,7 @@ struct VersionsSettingsView: View {
             return "Loading versions"
         }
         if let selected = model.selectedVersion,
-           selected.versionCode < LauncherPreferences.lastLaunchedMinecraftVersionCode {
+           model.worldBackupPolicy(for: selected) == .all {
             return "Backs up worlds before it starts"
         }
         return model.pinnedMinecraftVersion == nil

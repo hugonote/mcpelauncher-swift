@@ -180,7 +180,7 @@ extension LauncherViewModel {
             let replacedVersion = pinnedMinecraftVersion == nil ? selectedVersion : nil
             if let existing = installedVersions.first(where: { $0.versionCode == downloadable.versionCode }),
                registry.isInstalled(existing) {
-                try finishInstall(of: existing, replacing: replacedVersion, isFreshInstall: false)
+                try finishInstall(of: existing, replacing: replacedVersion, regeneratesFirstLaunchToken: true)
                 activeDownloadID = nil
                 downloadState = DownloadState(versionName: downloadable.versionName, progress: 1, phase: .installed)
                 return true
@@ -231,34 +231,37 @@ extension LauncherViewModel {
             guard activeDownloadID == downloadID, !Task.isCancelled else {
                 return false
             }
-            downloadState = DownloadState(
-                versionName: downloadable.versionName,
-                progress: 0.98,
-                phase: .extracting,
-                detail: "Preparing first launch"
-            )
-            let patchPath = try await compatibilityPatchPath(for: installed)
-            guard let runtimePath = runtimePathForReadyRuntime() else {
-                return false
+            let deferWarmUp = worldBackupPolicy(for: installed) == .all
+            if !deferWarmUp {
+                let dataPath = paths.minecraftDataURL
+                downloadState = DownloadState(
+                    versionName: downloadable.versionName,
+                    progress: 0.98,
+                    phase: .extracting,
+                    detail: "Preparing first launch"
+                )
+                let patchPath = try await compatibilityPatchPath(for: installed)
+                guard let runtimePath = runtimePathForReadyRuntime() else {
+                    throw LauncherError.missingRuntimeExecutable(paths.runtimeURL)
+                }
+                let credentialsHelperDirectory = credentialsHelperURL().deletingLastPathComponent()
+                try applyRuntimeClientPreferences(dataPath: dataPath)
+                try? FileManager.default.removeItem(at: firstLaunchTokenURL(dataPath: dataPath))
+                try await prepareFirstLaunchUntilReady(
+                    launcher: RuntimeLauncher(),
+                    runtimePath: runtimePath,
+                    version: installed,
+                    patchPath: patchPath,
+                    dataPath: dataPath,
+                    credentialsHelperDirectory: credentialsHelperDirectory,
+                    googleCredential: credential,
+                    captureLog: false
+                )
             }
-            let credentialsHelperDirectory = credentialsHelperURL().deletingLastPathComponent()
-            let dataPath = paths.minecraftDataURL
-            try applyRuntimeClientPreferences(dataPath: dataPath)
-            try? FileManager.default.removeItem(at: firstLaunchTokenURL(dataPath: dataPath))
-            try await prepareFirstLaunchUntilReady(
-                launcher: RuntimeLauncher(),
-                runtimePath: runtimePath,
-                version: installed,
-                patchPath: patchPath,
-                dataPath: dataPath,
-                credentialsHelperDirectory: credentialsHelperDirectory,
-                googleCredential: credential,
-                captureLog: false
-            )
             try Task.checkCancellation()
             guard activeDownloadID == downloadID else { return false }
             try registry.add(installed)
-            try finishInstall(of: installed, replacing: replacedVersion, isFreshInstall: true)
+            try finishInstall(of: installed, replacing: replacedVersion, regeneratesFirstLaunchToken: deferWarmUp)
             activeDownloadID = nil
             activeDownloadOutputURL = nil
             downloadState = DownloadState(versionName: downloadable.versionName, progress: 1, phase: .installed)
@@ -391,13 +394,13 @@ extension LauncherViewModel {
     private func finishInstall(
         of installed: InstalledVersion,
         replacing replaced: InstalledVersion?,
-        isFreshInstall: Bool
+        regeneratesFirstLaunchToken: Bool
     ) throws {
         if let replaced, replaced.versionCode != installed.versionCode {
             try registry.remove(replaced)
         }
         try paths.removeUnregisteredGameFiles(keeping: registry.load().map(\.installPath))
         installedVersions = try registry.load()
-        useInstalledVersion(installed, regeneratesFirstLaunchToken: !isFreshInstall)
+        useInstalledVersion(installed, regeneratesFirstLaunchToken: regeneratesFirstLaunchToken)
     }
 }

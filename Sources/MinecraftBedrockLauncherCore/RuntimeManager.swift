@@ -90,6 +90,7 @@ public struct RuntimeManager: Sendable {
         do {
             try await download(release.downloadURL, to: downloadURL, expectedSize: release.size, progress: progress)
         } catch {
+            try Task.checkCancellation()
             try fileManager.removeItemIfPresent(at: downloadURL)
             try await download(release.downloadURL, to: downloadURL, expectedSize: release.size, progress: progress)
         }
@@ -101,6 +102,7 @@ public struct RuntimeManager: Sendable {
             }
         }
 
+        try Task.checkCancellation()
         try fileManager.replaceDirectory(at: stagingURL)
         try installRuntimeFromDMG(downloadURL, mountURL: mountURL, stagingURL: stagingURL)
 
@@ -111,6 +113,7 @@ public struct RuntimeManager: Sendable {
             sourceURL: release.downloadURL
         )
         try metadata.writeJSON(to: stagingURL.appendingPathComponent("runtime.json", isDirectory: false))
+        try Task.checkCancellation()
         try replaceInstalledRuntime(with: stagingURL)
         return metadata
     }

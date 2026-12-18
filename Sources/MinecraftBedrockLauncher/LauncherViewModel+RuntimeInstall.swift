@@ -171,7 +171,7 @@ extension LauncherViewModel {
             if allowsSkip {
                 canSkipRuntimeUpdateCheck = false
             }
-            let metadata = try await manager.install(release, progress: runtimeDownloadProgress)
+            let metadata = try await manager.install(release, progress: runtimeDownloadProgress(for: updateID))
             guard activeRuntimeUpdateID == updateID, !Task.isCancelled else {
                 return
             }
@@ -208,15 +208,16 @@ extension LauncherViewModel {
         }
     }
 
-    private var runtimeDownloadProgress: @Sendable (DownloadProgress) -> Void {
+    private func runtimeDownloadProgress(for updateID: UUID) -> @Sendable (DownloadProgress) -> Void {
         { [weak self] progress in
             Task { @MainActor in
-                self?.updateRuntimeDownloadProgress(progress)
+                self?.updateRuntimeDownloadProgress(progress, updateID: updateID)
             }
         }
     }
 
-    private func updateRuntimeDownloadProgress(_ progress: DownloadProgress) {
+    func updateRuntimeDownloadProgress(_ progress: DownloadProgress, updateID: UUID) {
+        guard activeRuntimeUpdateID == updateID else { return }
         guard shouldPublishProgress(
             bytesReceived: progress.bytesReceived,
             totalBytes: progress.totalBytes,

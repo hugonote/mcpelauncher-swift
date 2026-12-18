@@ -255,6 +255,8 @@ extension LauncherViewModel {
                 googleCredential: credential,
                 captureLog: false
             )
+            try Task.checkCancellation()
+            guard activeDownloadID == downloadID else { return false }
             try registry.add(installed)
             try finishInstall(of: installed, replacing: replacedVersion, isFreshInstall: true)
             activeDownloadID = nil
@@ -290,7 +292,7 @@ extension LauncherViewModel {
 
     private func updateDownloadProgress(_ progress: DownloadProgress, versionName: String, downloadID: UUID) {
         guard activeDownloadID == downloadID,
-              downloadState.phase != .failed else {
+              downloadState.phase == .downloading else {
             return
         }
         if progress.bytesReceived > lastDownloadProgressBytes {

@@ -17,6 +17,30 @@ final class LauncherViewModelTests: XCTestCase {
         try? FileManager.default.removeItem(at: temporaryURL)
     }
 
+    func testCancelledRuntimeCannotRestartFromLateProgress() {
+        let model = makeModel()
+        model.hasVerifiedMinecraftAccess = true
+        let cancelled = UUID()
+        model.activeRuntimeUpdateID = cancelled
+        model.runtimeState = RuntimeState(phase: .downloading)
+        model.cancelRuntimeDownload()
+
+        let completed = DownloadProgress(bytesReceived: 100, totalBytes: 100)
+        model.updateRuntimeDownloadProgress(completed, updateID: cancelled)
+        XCTAssertEqual(model.runtimeState.phase, .missing)
+        XCTAssertEqual(model.primaryAction, .downloadRuntime)
+        XCTAssertEqual(model.primaryAction.title, "Download")
+        XCTAssertFalse(model.isRuntimeBusy)
+
+        let retry = UUID()
+        model.activeRuntimeUpdateID = retry
+        model.runtimeState = RuntimeState(phase: .downloading)
+        model.updateRuntimeDownloadProgress(completed, updateID: cancelled)
+        XCTAssertEqual(model.runtimeState.phase, .downloading)
+        model.updateRuntimeDownloadProgress(completed, updateID: retry)
+        XCTAssertEqual(model.runtimeState.phase, .installing)
+    }
+
     func testCancelledVersionCheckDoesNotStayBusy() async {
         let model = makeModel(credential: GoogleCredential(email: "player@example.com", masterToken: "token"))
         var task: Task<Void, Never>?

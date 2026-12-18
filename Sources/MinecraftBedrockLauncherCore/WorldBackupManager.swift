@@ -25,6 +25,18 @@ public enum WorldRestoreMode: Sendable {
     case asCopy
 }
 
+public enum LaunchWorldBackup: Sendable {
+    case none, changed, all
+
+    public init(versionCode: Int, lastLaunchedVersionCode: Int, automatic: Bool) {
+        if versionCode < lastLaunchedVersionCode {
+            self = .all
+        } else {
+            self = automatic ? .changed : .none
+        }
+    }
+}
+
 public struct WorldBackupManager: @unchecked Sendable {
     public static let defaultAutomaticBackupLimit = 5
     static let infoFileName = "info.json"
@@ -83,20 +95,42 @@ public struct WorldBackupManager: @unchecked Sendable {
     }
 
     @discardableResult
-    public func backUpChangedWorlds(
+    public func backUpBeforeLaunch(
+        _ policy: LaunchWorldBackup,
         keepingAutomatic limit: Int = Self.defaultAutomaticBackupLimit,
         date: Date = Date()
     ) throws -> [WorldBackup] {
-        let existing = Dictionary(grouping: backups(), by: \.worldID)
+        guard policy != .none else { return [] }
+        let directories: [URL]
+        do {
+            directories = try fileManager.contentsOfDirectory(
+                at: paths.minecraftWorldsURL,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            )
+        } catch CocoaError.fileReadNoSuchFile {
+            return []
+        }
+        let existing = Dictionary(grouping: policy == .changed ? backups() : [], by: \.worldID)
         var created: [WorldBackup] = []
-        for world in worlds() {
+        for directory in directories {
+            guard try directory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true else { continue }
+            do {
+                _ = try fileManager.attributesOfItem(atPath: directory.appendingPathComponent("level.dat").path)
+            } catch CocoaError.fileReadNoSuchFile {
+                continue
+            }
+            guard let world = world(at: directory) else {
+                throw LauncherError.worldBackupFailed("Could not read \(directory.lastPathComponent).")
+            }
             if let newest = existing[world.id]?.first,
                let modifiedAt = world.modifiedAt,
                modifiedAt.timeIntervalSince1970.rounded(.down) <= newest.createdAt.timeIntervalSince1970 {
                 continue
             }
-            created.append(try backUp(world, isAutomatic: true, date: date))
-            pruneAutomaticBackups(forWorldID: world.id, keeping: limit)
+            let backup = try backUp(world, isAutomatic: true, date: date)
+            created.append(backup)
+            pruneAutomaticBackups(after: backup, keeping: limit)
         }
         return created
     }
@@ -263,12 +297,12 @@ public struct WorldBackupManager: @unchecked Sendable {
         )
     }
 
-    private func pruneAutomaticBackups(forWorldID worldID: String, keeping limit: Int) {
-        let directoryURL = paths.worldBackupsURL.appendingPathComponent(worldID, isDirectory: true)
+    private func pruneAutomaticBackups(after newest: WorldBackup, keeping limit: Int) {
+        let directoryURL = newest.fileURL.deletingLastPathComponent()
         let automatic = backups(in: directoryURL)
-            .filter(\.isAutomatic)
+            .filter { $0.isAutomatic && $0.fileURL.lastPathComponent != newest.fileURL.lastPathComponent }
             .sorted { $0.createdAt > $1.createdAt }
-        for backup in automatic.dropFirst(max(limit, 1)) {
+        for backup in automatic.dropFirst(max(limit, 1) - 1) {
             try? fileManager.removeItem(at: backup.fileURL)
         }
     }

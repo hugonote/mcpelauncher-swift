@@ -32,7 +32,7 @@ struct WorldsSettingsView: View {
                 } content: {
                     ToggleRow(
                         title: "Back Up Automatically",
-                        subtitle: "Before Minecraft starts, keeping the newest \(WorldBackupManager.defaultAutomaticBackupLimit) per world",
+                        subtitle: "Back up changed worlds before launch. Downgrades always back up all worlds. Keeps \(WorldBackupManager.defaultAutomaticBackupLimit) automatic backups per world.",
                         systemImage: "clock.arrow.circlepath",
                         isOn: $automaticallyBackUpWorlds
                     )

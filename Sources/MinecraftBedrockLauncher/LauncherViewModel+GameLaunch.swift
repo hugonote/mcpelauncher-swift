@@ -42,9 +42,13 @@ extension LauncherViewModel {
             let logURL = captureLog ? logURL(named: "launch-\(selectedVersion.versionName)") : nil
             let dataPath = paths.minecraftDataURL
             try applyRuntimeClientPreferences(dataPath: dataPath)
-            let isDowngrade = selectedVersion.versionCode < LauncherPreferences.lastLaunchedMinecraftVersionCode
-            if LauncherPreferences.automaticallyBackUpWorlds || isDowngrade {
-                try await backUpChangedWorldsBeforeLaunch(of: selectedVersion)
+            let backupPolicy = LaunchWorldBackup(
+                versionCode: selectedVersion.versionCode,
+                lastLaunchedVersionCode: LauncherPreferences.lastLaunchedMinecraftVersionCode,
+                automatic: LauncherPreferences.automaticallyBackUpWorlds
+            )
+            if backupPolicy != .none {
+                try await backUpWorldsBeforeLaunch(of: selectedVersion, policy: backupPolicy)
             }
             let modDirectories = ModManager(paths: paths)
                 .enabledModDirectories(minecraftVersionName: selectedVersion.versionName)
@@ -86,7 +90,7 @@ extension LauncherViewModel {
         }
     }
 
-    private func backUpChangedWorldsBeforeLaunch(of version: InstalledVersion) async throws {
+    private func backUpWorldsBeforeLaunch(of version: InstalledVersion, policy: LaunchWorldBackup) async throws {
         let previousState = downloadState
         downloadState = DownloadState(
             versionName: version.versionName,
@@ -98,7 +102,7 @@ extension LauncherViewModel {
         defer { isBackingUpWorlds = false }
         let manager = WorldBackupManager(paths: paths)
         _ = try await runOffMain {
-            try manager.backUpChangedWorlds()
+            try manager.backUpBeforeLaunch(policy)
         }
         downloadState = previousState
     }

@@ -3,6 +3,68 @@ import XCTest
 @testable import MinecraftBedrockLauncherCore
 
 final class WorldBackupManagerTests: XCTestCase {
+    func testBackupOnlyWhenLaunchingOlderVersion() throws {
+        let temp = try TemporaryDirectory()
+        let paths = AppPaths(baseURL: temp.url)
+        try makeWorld(id: "world", name: "Survival", chunk: "before", paths: paths)
+        let manager = WorldBackupManager(paths: paths)
+        let newer = 200
+        let older = 100
+
+        func launch(_ version: Int, after last: Int) throws -> [WorldBackup] {
+            try manager.backUpBeforeLaunch(LaunchWorldBackup(
+                versionCode: version, lastLaunchedVersionCode: last, automatic: false
+            ))
+        }
+
+        XCTAssertEqual(try launch(newer, after: 0), [])
+        XCTAssertEqual(try launch(newer, after: newer), [])
+        XCTAssertEqual(try launch(newer, after: older), [])
+        let backups = try launch(older, after: newer)
+        XCTAssertEqual(backups.count, 1)
+        let backup = try XCTUnwrap(backups.first)
+        XCTAssertTrue(backup.isAutomatic)
+        let copy = try manager.restore(backup, mode: .asCopy)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: copy.appendingPathComponent("level.dat").path))
+        XCTAssertEqual(try launch(older, after: older), [])
+    }
+
+    func testNoBackupWithoutWorlds() throws {
+        let temp = try TemporaryDirectory()
+        let paths = AppPaths(baseURL: temp.url)
+        let manager = WorldBackupManager(paths: paths)
+        let downgrade = LaunchWorldBackup(versionCode: 100, lastLaunchedVersionCode: 200, automatic: false)
+        XCTAssertEqual(try manager.backUpBeforeLaunch(downgrade), [])
+        try FileManager.default.createDirectory(at: paths.minecraftWorldsURL, withIntermediateDirectories: true)
+        XCTAssertEqual(try manager.backUpBeforeLaunch(downgrade), [])
+    }
+
+    func testDowngradeCapturesRestoredFilesWithOldTimestamps() throws {
+        let temp = try TemporaryDirectory()
+        let paths = AppPaths(baseURL: temp.url)
+        let manager = WorldBackupManager(paths: paths)
+        let world = try makeWorld(id: "world", name: "Survival", chunk: "before", paths: paths)
+        let now = Date()
+        let regular = LaunchWorldBackup(versionCode: 200, lastLaunchedVersionCode: 200, automatic: true)
+        let downgrade = LaunchWorldBackup(versionCode: 100, lastLaunchedVersionCode: 200, automatic: true)
+        XCTAssertEqual(try manager.backUpBeforeLaunch(regular, date: now).count, 1)
+        try Data("after".utf8).write(to: world.appendingPathComponent("db/000001.ldb"))
+        try touchWorld(at: world, date: now.addingTimeInterval(-60))
+        let backups = try manager.backUpBeforeLaunch(downgrade, keepingAutomatic: 1, date: now)
+        let latest = try XCTUnwrap(backups.first)
+        XCTAssertEqual(manager.backups().map(\.fileURL.lastPathComponent), [latest.fileURL.lastPathComponent])
+        let copy = try manager.restore(latest, mode: .asCopy)
+        XCTAssertEqual(try Data(contentsOf: copy.appendingPathComponent("db/000001.ldb")), Data("after".utf8))
+    }
+
+    func testUnreadableWorldsDirectoryDoesNotCountAsEmpty() throws {
+        let temp = try TemporaryDirectory()
+        let paths = AppPaths(baseURL: temp.url)
+        try FileManager.default.createDirectory(at: paths.minecraftMojangURL, withIntermediateDirectories: true)
+        try Data().write(to: URL(fileURLWithPath: paths.minecraftWorldsURL.path))
+        XCTAssertThrowsError(try WorldBackupManager(paths: paths).backUpBeforeLaunch(.all))
+    }
+
     func testRestoreReplacesWorldAfterSavingItsCurrentState() throws {
         let temp = try TemporaryDirectory()
         let paths = AppPaths(baseURL: temp.url.appendingPathComponent("AppData", isDirectory: true))
@@ -59,9 +121,9 @@ final class WorldBackupManagerTests: XCTestCase {
             let now = start.addingTimeInterval(TimeInterval(step * 100))
             try Data("\(step)".utf8).write(to: chunkURL)
             try touchWorld(at: worldURL, date: now.addingTimeInterval(-10))
-            XCTAssertEqual(try manager.backUpChangedWorlds(keepingAutomatic: 2, date: now).count, 1)
+            XCTAssertEqual(try manager.backUpBeforeLaunch(.changed, keepingAutomatic: 2, date: now).count, 1)
         }
-        XCTAssertEqual(try manager.backUpChangedWorlds(keepingAutomatic: 2, date: start.addingTimeInterval(500)), [])
+        XCTAssertEqual(try manager.backUpBeforeLaunch(.changed, keepingAutomatic: 2, date: start.addingTimeInterval(500)), [])
 
         let backups = manager.backups()
         XCTAssertEqual(backups.count, 2)
@@ -80,7 +142,7 @@ final class WorldBackupManagerTests: XCTestCase {
         for step in 1...3 {
             let now = start.addingTimeInterval(TimeInterval(step * 100))
             try touchWorld(at: worldURL, date: now.addingTimeInterval(-10))
-            try manager.backUpChangedWorlds(keepingAutomatic: 1, date: now)
+            try manager.backUpBeforeLaunch(.changed, keepingAutomatic: 1, date: now)
         }
 
         XCTAssertEqual(manager.backups().map(\.isAutomatic), [true, false])

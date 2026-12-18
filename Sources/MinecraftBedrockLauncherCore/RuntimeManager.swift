@@ -6,6 +6,7 @@ public struct RuntimeManager: Sendable {
     public static let stableReleasesAPIURL = URL(string: "https://api.github.com/repos/minecraft-linux/macos-builder/releases?per_page=100")!
 
     private static let installFolderPrefix = "MinecraftBedrockRuntime-"
+    private static let stagingFolderPrefix = "Runtime.installing-"
 
     private let paths: AppPaths
     private let processRunner: ProcessRunning
@@ -32,6 +33,10 @@ public struct RuntimeManager: Sendable {
                 arguments: ["eject", "force", folderURL.appendingPathComponent("mount", isDirectory: true).path]
             )
             try? fileManager.removeItem(at: folderURL)
+        }
+        let stagingNames = (try? fileManager.contentsOfDirectory(atPath: paths.baseURL.path)) ?? []
+        for name in stagingNames where name.hasPrefix(Self.stagingFolderPrefix) {
+            try? fileManager.removeItem(at: paths.baseURL.appendingPathComponent(name, isDirectory: true))
         }
     }
 
@@ -81,7 +86,7 @@ public struct RuntimeManager: Sendable {
             .appendingPathComponent("\(Self.installFolderPrefix)\(UUID().uuidString)", isDirectory: true)
         let downloadURL = tempRoot.appendingPathComponent(release.assetName, isDirectory: false)
         let mountURL = tempRoot.appendingPathComponent("mount", isDirectory: true)
-        let stagingURL = paths.baseURL.appendingPathComponent("Runtime.installing-\(UUID().uuidString)", isDirectory: true)
+        let stagingURL = paths.baseURL.appendingPathComponent("\(Self.stagingFolderPrefix)\(UUID().uuidString)", isDirectory: true)
         try fileManager.createDirectory(at: tempRoot, withIntermediateDirectories: true)
         defer {
             try? fileManager.removeItem(at: stagingURL)

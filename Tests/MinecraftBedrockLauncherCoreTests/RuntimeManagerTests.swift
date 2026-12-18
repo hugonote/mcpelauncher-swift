@@ -46,8 +46,9 @@ final class RuntimeManagerTests: XCTestCase {
     func testStaleInstallFoldersAreDetachedAndRemoved() throws {
         let temp = try TemporaryDirectory()
         let staleURL = temp.url.appendingPathComponent("MinecraftBedrockRuntime-stale", isDirectory: true)
+        let stagingURL = temp.url.appendingPathComponent("Runtime.installing-stale", isDirectory: true)
         let otherURL = temp.url.appendingPathComponent("SomethingElse", isDirectory: true)
-        for url in [staleURL, otherURL] {
+        for url in [staleURL, stagingURL, otherURL] {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         }
         try Data("dmg".utf8).write(to: staleURL.appendingPathComponent("runtime.dmg", isDirectory: false))
@@ -57,6 +58,7 @@ final class RuntimeManagerTests: XCTestCase {
 
         XCTAssertEqual(runner.calls, [["eject", "force", staleURL.appendingPathComponent("mount").path]])
         XCTAssertFalse(FileManager.default.fileExists(atPath: staleURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stagingURL.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: otherURL.path))
     }
 

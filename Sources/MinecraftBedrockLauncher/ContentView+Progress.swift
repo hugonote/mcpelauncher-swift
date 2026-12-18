@@ -52,6 +52,7 @@ extension ContentView {
                 .controlSize(.small)
             }
         }
+        .padding(.bottom, canSkip ? 20 : 0)
         .overlay(alignment: .bottom) {
             if phase == .checking || canSkip {
                 BorderlessButton(
@@ -69,18 +70,36 @@ extension ContentView {
         }
     }
 
+    @ViewBuilder
     private func progressBar<Accessory: View>(
         value: Double? = nil,
         primary: String,
         secondary: String? = nil,
         @ViewBuilder accessory: () -> Accessory = { EmptyView() }
     ) -> some View {
-        VStack(spacing: 6) {
-            ProgressView(value: value)
+        if let value {
+            VStack(spacing: 6) {
+                ProgressView(value: value)
+                HStack(spacing: 8) {
+                    progressText(primary: primary, secondary: secondary)
+                    accessory()
+                }
+            }
+        } else {
             HStack(spacing: 8) {
-                progressText(primary: primary, secondary: secondary)
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .controlSize(.small)
+                VStack(alignment: .leading, spacing: 1) {
+                    progressLine(primary, font: .caption)
+                    if let secondary {
+                        progressLine(secondary, font: .caption2)
+                    }
+                }
                 accessory()
             }
+            .frame(height: 31)
+            .frame(maxWidth: .infinity)
         }
     }
 

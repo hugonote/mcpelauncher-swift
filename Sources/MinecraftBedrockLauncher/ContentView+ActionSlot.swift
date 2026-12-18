@@ -28,7 +28,9 @@ extension ContentView {
             } label: {
                 primaryButtonLabel
                     .font(.body.weight(.semibold))
-                    .frame(width: primaryButtonWidth)
+                    .lineLimit(1)
+                    .frame(minWidth: primaryButtonMinimumWidth)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .launcherProminentButtonStyle()
             .controlSize(.large)
@@ -79,7 +81,7 @@ extension ContentView {
         model.primaryAction == .play
     }
 
-    private var primaryButtonWidth: CGFloat {
+    private var primaryButtonMinimumWidth: CGFloat {
         model.primaryAction == .switchAccount ? 172 : 96
     }
 }

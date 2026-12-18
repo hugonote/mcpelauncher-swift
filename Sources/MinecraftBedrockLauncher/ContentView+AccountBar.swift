@@ -3,7 +3,7 @@ import SwiftUI
 extension ContentView {
     var accountBar: some View {
         HStack(spacing: 10) {
-            Spacer(minLength: 104)
+            Spacer(minLength: 72)
 
             Text(model.credential?.email ?? "Not signed in")
                 .font(.callout.weight(.semibold))

@@ -148,12 +148,11 @@ public struct RuntimeLauncher: Sendable {
             ChildProcessRegistry.shared.unregister(process)
         }
 
-        let deadline = Date().addingTimeInterval(45)
-        let tokenURL = dataPath.appendingPathComponent("pass.token", isDirectory: false)
+        let deadline = Date().addingTimeInterval(60)
         var timedOut = false
         while process.isRunning {
             let text = outputTail.text()
-            if Self.didLoadPairIP(text), fileManager.fileExists(atPath: tokenURL.path) {
+            if Self.didLoadPairIP(text), Self.hasFirstLaunchToken(in: dataPath, fileManager: fileManager) {
                 process.terminate()
                 break
             }
@@ -178,7 +177,7 @@ public struct RuntimeLauncher: Sendable {
             )
         }
 
-        if Self.didLoadPairIP(text), fileManager.fileExists(atPath: tokenURL.path) {
+        if Self.didLoadPairIP(text), Self.hasFirstLaunchToken(in: dataPath, fileManager: fileManager) {
             return .loadedPairIP
         }
         if Self.isExpectedFirstRunPairIPCrash(
@@ -423,9 +422,14 @@ public struct RuntimeLauncher: Sendable {
               output.contains("Starting download") else {
             return false
         }
-        return FileManager.default.fileExists(
-            atPath: dataPath.appendingPathComponent("pass.token", isDirectory: false).path
-        )
+        return Self.hasFirstLaunchToken(in: dataPath)
+    }
+
+    private static func hasFirstLaunchToken(in dataPath: URL, fileManager: FileManager = .default) -> Bool {
+        let candidates = ["pass.token", "mcpelauncher-updates-oss.pass"]
+        return candidates.contains {
+            fileManager.fileExists(atPath: dataPath.appendingPathComponent($0, isDirectory: false).path)
+        }
     }
 
     private static func outputTail(_ output: String) -> String {

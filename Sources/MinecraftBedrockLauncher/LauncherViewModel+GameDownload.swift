@@ -246,7 +246,7 @@ extension LauncherViewModel {
                 }
                 let credentialsHelperDirectory = credentialsHelperURL().deletingLastPathComponent()
                 try applyRuntimeClientPreferences(dataPath: dataPath)
-                try? FileManager.default.removeItem(at: firstLaunchTokenURL(dataPath: dataPath))
+                invalidateFirstLaunchTokens(dataPath: dataPath)
                 try await prepareFirstLaunchUntilReady(
                     launcher: RuntimeLauncher(),
                     runtimePath: runtimePath,

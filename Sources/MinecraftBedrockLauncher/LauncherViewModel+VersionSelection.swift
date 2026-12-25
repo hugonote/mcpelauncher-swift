@@ -68,7 +68,7 @@ extension LauncherViewModel {
 
     func useInstalledVersion(_ version: InstalledVersion, regeneratesFirstLaunchToken: Bool) {
         if regeneratesFirstLaunchToken, selectedVersion?.versionCode != version.versionCode {
-            try? FileManager.default.removeItem(at: firstLaunchTokenURL(dataPath: paths.minecraftDataURL))
+            invalidateFirstLaunchTokens(dataPath: paths.minecraftDataURL)
         }
         selectedVersion = version
     }

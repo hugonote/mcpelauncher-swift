@@ -164,8 +164,22 @@ extension LauncherViewModel {
     }
 
     private func shouldWarmUpFirstLaunch(dataPath: URL) -> Bool {
-        !FileManager.default.fileExists(atPath: firstLaunchTokenURL(dataPath: dataPath).path)
-            && !FileManager.default.fileExists(atPath: dataPath.appendingPathComponent("mcpelauncher-updates-oss.pass", isDirectory: false).path)
+        !firstLaunchTokenURLs(dataPath: dataPath).contains {
+            FileManager.default.fileExists(atPath: $0.path)
+        }
+    }
+
+    func invalidateFirstLaunchTokens(dataPath: URL) {
+        for url in firstLaunchTokenURLs(dataPath: dataPath) {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    func firstLaunchTokenURLs(dataPath: URL) -> [URL] {
+        [
+            firstLaunchTokenURL(dataPath: dataPath),
+            dataPath.appendingPathComponent("mcpelauncher-updates-oss.pass", isDirectory: false)
+        ]
     }
 
     func firstLaunchTokenURL(dataPath: URL) -> URL {

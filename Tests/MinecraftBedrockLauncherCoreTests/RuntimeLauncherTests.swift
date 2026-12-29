@@ -84,6 +84,33 @@ final class RuntimeLauncherTests: XCTestCase {
         XCTAssertFalse(try String(contentsOf: logURL, encoding: .utf8).contains("secret-token"))
     }
 
+    func testWarmUpRetriesOnlyTheRunThatCreatesTheToken() throws {
+        for (tokenName, firstRunEnding) in [
+            ("pass.token", "kill -SEGV $$"),
+            ("mcpelauncher-updates-oss.pass", "kill -BUS $$"),
+            ("mcpelauncher-updates-oss.pass", "exec sleep 60")
+        ] {
+            let temp = try TemporaryDirectory()
+            let runtimeURL = temp.url.appendingPathComponent("Runtime", isDirectory: true)
+            let clientURL = runtimeURL.appendingPathComponent("bin/mcpelauncher-client", isDirectory: false)
+            let token = temp.url.appendingPathComponent(tokenName, isDirectory: false).path
+            func warmUp(_ script: String) throws -> RuntimeWarmUpResult {
+                try makeExecutable(at: clientURL, script: script)
+                return try RuntimeLauncher().warmUpFirstLaunch(
+                    runtimePath: runtimeURL,
+                    version: InstalledVersion(versionName: "test", versionCode: 1, installPath: temp.url),
+                    compatibilityPatchPath: temp.url,
+                    dataPath: temp.url,
+                    credentialsHelperDirectory: temp.url
+                )
+            }
+
+            XCTAssertEqual(try warmUp("touch '\(token)'; \(firstRunEnding)"), .acceptedFirstRunPairIPCrash, firstRunEnding)
+            XCTAssertThrowsError(try warmUp("exit 3"), "a crash with an existing token is a real error")
+            XCTAssertEqual(try warmUp("echo 'Loaded libpairipcore'; exec sleep 60"), .loadedPairIP, firstRunEnding)
+        }
+    }
+
     func testCredentialCleanupRemovesOnlyItsOwnFolder() throws {
         let temp = try TemporaryDirectory()
         let notesURL = temp.url.appendingPathComponent("notes.txt", isDirectory: false)

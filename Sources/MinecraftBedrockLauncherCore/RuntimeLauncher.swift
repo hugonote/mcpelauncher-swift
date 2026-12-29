@@ -113,6 +113,7 @@ public struct RuntimeLauncher: Sendable {
         }
         command.arguments += ["-ww", "1", "-wh", "1"]
 
+        let hadToken = Self.hasFirstLaunchToken(in: dataPath)
         let process = command.makeProcess()
 
         let output = Pipe()
@@ -148,13 +149,18 @@ public struct RuntimeLauncher: Sendable {
             ChildProcessRegistry.shared.unregister(process)
         }
 
-        let deadline = Date().addingTimeInterval(60)
+        var deadline = Date().addingTimeInterval(45)
         var timedOut = false
         while process.isRunning {
-            let text = outputTail.text()
-            if Self.didLoadPairIP(text), Self.hasFirstLaunchToken(in: dataPath, fileManager: fileManager) {
-                process.terminate()
-                break
+            if Self.hasFirstLaunchToken(in: dataPath) {
+                if Self.didLoadPairIP(outputTail.text()) {
+                    process.terminate()
+                    break
+                }
+                if !hadToken {
+                    // The run that creates the token can stall instead of crashing; the next run loads PairIP.
+                    deadline = min(deadline, Date().addingTimeInterval(5))
+                }
             }
             if Date() >= deadline {
                 timedOut = true
@@ -177,15 +183,13 @@ public struct RuntimeLauncher: Sendable {
             )
         }
 
-        if Self.didLoadPairIP(text), Self.hasFirstLaunchToken(in: dataPath, fileManager: fileManager) {
-            return .loadedPairIP
-        }
-        if Self.isExpectedFirstRunPairIPCrash(
-            status: process.terminationStatus,
-            output: text,
-            dataPath: dataPath
-        ) {
-            return .acceptedFirstRunPairIPCrash
+        if Self.hasFirstLaunchToken(in: dataPath) {
+            if Self.didLoadPairIP(text) {
+                return .loadedPairIP
+            }
+            if !hadToken {
+                return .acceptedFirstRunPairIPCrash
+            }
         }
 
         let status = timedOut ? SIGTERM : process.terminationStatus
@@ -411,24 +415,15 @@ public struct RuntimeLauncher: Sendable {
         output.contains("Loaded libpairipcore")
     }
 
-    private static func isExpectedFirstRunPairIPCrash(
-        status: Int32,
-        output: String,
-        dataPath: URL
-    ) -> Bool {
-        guard status != 0,
-              output.contains("Signal 11 received"),
-              output.contains("libpairipcore.so"),
-              output.contains("Starting download") else {
-            return false
+    public static func firstLaunchTokenURLs(in dataPath: URL) -> [URL] {
+        ["pass.token", "mcpelauncher-updates-oss.pass"].map {
+            dataPath.appendingPathComponent($0, isDirectory: false)
         }
-        return Self.hasFirstLaunchToken(in: dataPath)
     }
 
-    private static func hasFirstLaunchToken(in dataPath: URL, fileManager: FileManager = .default) -> Bool {
-        let candidates = ["pass.token", "mcpelauncher-updates-oss.pass"]
-        return candidates.contains {
-            fileManager.fileExists(atPath: dataPath.appendingPathComponent($0, isDirectory: false).path)
+    public static func hasFirstLaunchToken(in dataPath: URL) -> Bool {
+        firstLaunchTokenURLs(in: dataPath).contains {
+            FileManager.default.fileExists(atPath: $0.path)
         }
     }
 

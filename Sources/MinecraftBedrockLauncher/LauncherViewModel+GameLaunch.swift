@@ -62,7 +62,7 @@ extension LauncherViewModel {
             }
             let modDirectories = ModManager(paths: paths)
                 .enabledModDirectories(minecraftVersionName: selectedVersion.versionName)
-            if shouldWarmUpFirstLaunch(dataPath: dataPath) {
+            if !RuntimeLauncher.hasFirstLaunchToken(in: dataPath) {
                 try await prepareFirstLaunchUntilReady(
                     launcher: launcher,
                     runtimePath: runtimePath,
@@ -163,27 +163,10 @@ extension LauncherViewModel {
         )
     }
 
-    private func shouldWarmUpFirstLaunch(dataPath: URL) -> Bool {
-        !firstLaunchTokenURLs(dataPath: dataPath).contains {
-            FileManager.default.fileExists(atPath: $0.path)
-        }
-    }
-
     func invalidateFirstLaunchTokens(dataPath: URL) {
-        for url in firstLaunchTokenURLs(dataPath: dataPath) {
+        for url in RuntimeLauncher.firstLaunchTokenURLs(in: dataPath) {
             try? FileManager.default.removeItem(at: url)
         }
-    }
-
-    func firstLaunchTokenURLs(dataPath: URL) -> [URL] {
-        [
-            firstLaunchTokenURL(dataPath: dataPath),
-            dataPath.appendingPathComponent("mcpelauncher-updates-oss.pass", isDirectory: false)
-        ]
-    }
-
-    func firstLaunchTokenURL(dataPath: URL) -> URL {
-        dataPath.appendingPathComponent("pass.token", isDirectory: false)
     }
 
     private func bundledHelperURL(named name: String) -> URL {

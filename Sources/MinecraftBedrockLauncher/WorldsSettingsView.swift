@@ -212,7 +212,7 @@ struct WorldsSettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .frame(width: 14)
-                .accessibilityHidden(true)
+                .labeledHelp(backup.isAutomatic ? "Automatic Backup" : "Manual Backup")
             Text(backupTitle(backup))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -267,10 +267,6 @@ struct WorldsSettingsView: View {
     }
 
     private func backupTitle(_ backup: WorldBackup) -> String {
-        var parts = [SettingsFormat.date(backup.createdAt), SettingsFormat.bytes(backup.sizeBytes)]
-        if backup.isAutomatic {
-            parts.append("Automatic")
-        }
-        return parts.joined(separator: " · ")
+        [SettingsFormat.date(backup.createdAt), SettingsFormat.bytes(backup.sizeBytes)].joined(separator: " · ")
     }
 }

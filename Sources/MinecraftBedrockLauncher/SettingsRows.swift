@@ -8,7 +8,9 @@ struct ToggleRow: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        SettingsRow(title: title, subtitle: subtitle, systemImage: systemImage) {
+        SettingsRow(title: title, subtitle: subtitle, subtitleLineLimit: nil) {
+            SettingsRowSymbol(systemImage: systemImage)
+        } trailing: {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
@@ -188,6 +190,7 @@ struct SettingsRow<Icon: View, Trailing: View>: View {
     var title: String
     var subtitle: String
     var subtitleStyle: HierarchicalShapeStyle = .secondary
+    var subtitleLineLimit: Int? = 2
     var warning: String?
     @ViewBuilder var icon: Icon
     @ViewBuilder var trailing: Trailing
@@ -206,7 +209,8 @@ struct SettingsRow<Icon: View, Trailing: View>: View {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(subtitleStyle)
-                    .lineLimit(2)
+                    .lineLimit(subtitleLineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let warning {
                     Text(warning)
                         .font(.caption)
